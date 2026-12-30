@@ -3,116 +3,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sơ Đồ Kết Nối — Trạm Ươm Mầm Thủy Canh Tự Động</title>
+<title>Sơ Đồ Kết Nối v2 — ESP32-S3-CAM (100% Thủy Canh)</title>
 <style>
-  :root {
-    --bg: #0f1512;
-    --panel: #151e1a;
-    --card: #1b2721;
-    --border: #2c4036;
-    --text: #eef6f1;
-    --muted: #98aea2;
-    --accent: #34d399;
-    --danger: #f87171;
-    --warn: #fbbf24;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: var(--bg); color: var(--text);
-    line-height: 1.45;
-  }
-  header {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-    padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 20;
-  }
-  h1 { font-size: 16px; color: var(--accent); font-weight: 700; }
-  .subtitle { font-size: 12px; color: var(--muted); }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  button {
-    background: var(--card); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.14s ease;
-  }
-  button:hover { border-color: var(--accent); background: #23332b; }
-  button.active { background: #059669; border-color: var(--accent); color: #fff; }
-  .wrap { max-width: 1460px; margin: 0 auto; padding: 14px 18px 28px; }
-  .canvas-card {
-    background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
-    overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    padding: 8px;
-  }
-  #diagram {
-    display: block; width: 100%; height: auto; transform-origin: 0 0;
-    transition: transform 0.15s ease;
-  }
-  .dimmed { opacity: 0.14 !important; transition: opacity 0.2s ease; }
-  .layer { transition: opacity 0.2s ease; }
-
-  .legend {
-    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px;
-    padding: 10px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
-    font-size: 12px;
-  }
-  .leg-item { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-  .swatch { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
-
-  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 16px; }
-  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  .section-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
-  }
-  .section-card h2 { font-size: 14px; color: var(--accent); margin-bottom: 10px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--accent); font-weight: 700; background: #19241e; }
-  tr:last-child td { border-bottom: none; }
-  code {
-    background: #23332b; color: #a7f3d0; padding: 1px 5px; border-radius: 4px;
-    font-family: Consolas, monospace; font-size: 11.5px;
-  }
-  .warn-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
-  .warn-list li {
-    padding: 8px 10px; border-radius: 7px; background: rgba(245, 158, 11, 0.08);
-    border-left: 3px solid var(--warn); color: #e5ede8;
-  }
-  .warn-list li.crit {
-    background: rgba(239, 68, 68, 0.09); border-left-color: var(--danger);
-  }
-  .warn-list b { color: #fff; }
-
+  :root { --bg:#0f1512; --panel:#151e1a; --card:#1b2721; --border:#2c4036; --text:#eef6f1; --muted:#98aea2; --accent:#34d399; --danger:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI", system-ui, Arial, sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+  header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+  h1 { font-size:16px; color:var(--accent); font-weight:700; }
+  .subtitle { font-size:12px; color:var(--muted); }
+  .toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  button { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+  button:hover { border-color:var(--accent); background:#23332b; }
+  button.active { background:#059669; border-color:var(--accent); color:#fff; }
+  .wrap { max-width:1460px; margin:0 auto; padding:14px 18px 28px; }
+  .canvas-card { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:auto; box-shadow:0 10px 30px rgba(0,0,0,0.35); padding:8px; }
+  #diagram { display:block; width:100%; height:auto; transform-origin:0 0; transition:transform 0.15s ease; }
+  .dimmed { opacity:0.14 !important; transition:opacity 0.2s ease; }
+  .layer { transition:opacity 0.2s ease; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; padding:10px 14px; background:var(--panel); border:1px solid var(--border); border-radius:8px; font-size:12px; }
+  .leg-item { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+  .swatch { width:22px; height:4px; border-radius:2px; display:inline-block; }
+  .grid-2 { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:960px) { .grid-2 { grid-template-columns:1fr; } }
+  .section-card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .section-card h2 { font-size:14px; color:var(--accent); margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--accent); background:#19241e; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#23332b; color:#a7f3d0; padding:1px 5px; border-radius:4px; font-family:Consolas, monospace; font-size:11.5px; }
+  .warn-list { list-style:none; display:flex; flex-direction:column; gap:8px; font-size:12.5px; }
+  .warn-list li { padding:8px 10px; border-radius:7px; background:rgba(245,158,11,0.08); border-left:3px solid var(--warn); color:#e5ede8; }
+  .warn-list li.crit { background:rgba(239,68,68,0.09); border-left-color:var(--danger); }
   @media print {
-    @page { size: A4 landscape; margin: 8mm; }
-    body { background: #fff; color: #111; }
-    header, .legend { display: none !important; }
-    .wrap { padding: 0; max-width: 100%; }
-    .canvas-card { border: none; box-shadow: none; padding: 0; overflow: visible; }
-    .section-card { background: #fff; border: 1px solid #cbd5e1; color: #111; break-inside: avoid; }
-    .section-card h2, th { color: #065f46; background: #ecfdf5; }
-    th, td { border-color: #cbd5e1; }
-    code { background: #f1f5f9; color: #0f172a; }
-    .warn-list li, .warn-list li.crit { background: #f8fafc; color: #111; }
-    .warn-list b { color: #111; }
-    .dimmed { opacity: 1 !important; }
+    @page { size:A4 landscape; margin:8mm; }
+    body { background:#fff; color:#111; }
+    header, .legend { display:none !important; }
+    .wrap { padding:0; max-width:100%; }
+    .canvas-card { border:none; box-shadow:none; padding:0; overflow:visible; }
+    .section-card { background:#fff; border:1px solid #cbd5e1; color:#111; break-inside:avoid; }
+    .section-card h2, th { color:#065f46; background:#ecfdf5; }
+    th, td { border-color:#cbd5e1; }
+    code { background:#f1f5f9; color:#0f172a; }
+    .warn-list li, .warn-list li.crit { background:#f8fafc; color:#111; }
+    .dimmed { opacity:1 !important; }
   }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>🔌 Sơ Đồ Kết Nối — Trạm Ươm Mầm Thủy Canh Tự Động</h1>
-    <div class="subtitle">Arduino Uno R3 · ESP32-CAM · LM2596 · Relay 4 kênh · Ebb &amp; Flow + TDS (chạy offline, có thể in A4 ngang)</div>
+    <h1>🔌 Sơ Đồ Kết Nối v2 — 1 Mạch ESP32-S3-CAM (100% Thủy Canh)</h1>
+    <div class="subtitle">Bỏ Arduino Uno, cầu chia áp UART &amp; tấm sưởi · Thêm OLED 0.96" (3.3V), DS18B20 &amp; Quạt đối lưu (in A4 ngang)</div>
   </div>
   <div class="toolbar">
     <button class="active" data-filter="all" onclick="setFilter('all', this)">Tất cả</button>
-    <button data-filter="power" onclick="setFilter('power', this)">⚡ Nguồn 12V &amp; 5V</button>
-    <button data-filter="sensors" onclick="setFilter('sensors', this)">🌡 Cảm biến &amp; LCD</button>
+    <button data-filter="power" onclick="setFilter('power', this)">⚡ Nguồn 12V/5V/3.3V</button>
+    <button data-filter="sensors" onclick="setFilter('sensors', this)">🌡 Cảm biến &amp; OLED</button>
     <button data-filter="relays" onclick="setFilter('relays', this)">🔌 Relay &amp; 4 tải 12V</button>
-    <button data-filter="uart" onclick="setFilter('uart', this)">📡 UART &amp; Servo</button>
-    <button onclick="zoomSvg(0.85)" title="Thu nhỏ">−</button>
-    <button onclick="zoomSvg(1.18)" title="Phóng to">+</button>
+    <button data-filter="servo" onclick="setFilter('servo', this)">⚙ Servo mở mái</button>
+    <button onclick="zoomSvg(0.85)">−</button>
+    <button onclick="zoomSvg(1.18)">+</button>
     <button onclick="resetZoom()">100%</button>
     <button onclick="window.print()">🖨 In / Lưu PDF</button>
   </div>
@@ -122,346 +73,260 @@
   <div class="canvas-card">
     <svg id="diagram" viewBox="0 0 1400 840" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
       <defs>
-        <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
-        </marker>
-        <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
-        </marker>
-        <marker id="arrOrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
-        </marker>
-        <pattern id="gridPat" width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1"/>
-        </pattern>
+        <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#dc2626"/></marker>
+        <marker id="arrOrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#ea580c"/></marker>
+        <pattern id="gridPat" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 L0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1"/></pattern>
       </defs>
-
-      <!-- Background grid -->
       <rect width="1400" height="840" fill="url(#gridPat)"/>
 
-      <!-- Title Banner inside SVG (for print/PDF) -->
       <rect x="20" y="14" width="1360" height="44" rx="8" fill="#065f46"/>
-      <text x="40" y="42" fill="#ffffff" font-size="18" font-weight="700">SƠ ĐỒ ĐẤU NỐI TỔNG THỂ — TRẠM ƯƠM MẦM THỦY CANH (EBB &amp; FLOW + TDS + ARDUINO UNO + ESP32-CAM)</text>
-      <text x="1360" y="41" fill="#a7f3d0" font-size="12" text-anchor="end">Nối chung toàn bộ GND · Kiểm tra LM2596 = 5.0V trước khi cấp điện</text>
+      <text x="40" y="42" fill="#fff" font-size="18" font-weight="700">SƠ ĐỒ ĐẤU NỐI v2 — TRẠM ƯƠM 100% THỦY CANH (1 MẠCH ESP32-S3-WROOM-1 CAM + OLED + DS18B20)</text>
+      <text x="1360" y="41" fill="#a7f3d0" font-size="12" text-anchor="end">Bình &amp; ống màu đen chắn sáng · Jumper Relay sang HIGH (3.3V)</text>
 
-      <!-- Safety Zone Dividers -->
       <rect x="20" y="70" width="915" height="748" rx="10" fill="none" stroke="#cbd5e1" stroke-dasharray="6,4" stroke-width="1.5"/>
-      <text x="34" y="90" fill="#64748b" font-size="11" font-weight="700">KHU VỰC MẠCH ĐIỆN &amp; NGUỒN (ĐẶT BÊN TRÁI — CÁCH LY NƯỚC)</text>
+      <text x="34" y="90" fill="#64748b" font-size="11" font-weight="700">KHU VỰC MẠCH ĐIỆN &amp; NGUỒN (ĐẶT BÊN TRÁI — KHÔ RÁO)</text>
 
       <rect x="950" y="70" width="430" height="748" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-dasharray="6,4" stroke-width="1.5"/>
-      <text x="964" y="90" fill="#15803d" font-size="11" font-weight="700">CƠ CẤU CHẤP HÀNH &amp; TẢI 12V (PHÍA BÊN PHẢI / NHÀ KÍNH)</text>
+      <text x="964" y="90" fill="#15803d" font-size="11" font-weight="700">CƠ CẤU CHẤP HÀNH 12V &amp; SERVO (NHÀ KÍNH / BÌNH TỐI MÀU BÊN PHẢI)</text>
 
-      <!-- ==================== LAYER: POWER ==================== -->
+      <!-- POWER -->
       <g class="layer" data-layer="power">
-        <!-- Adapter 12V -->
-        <rect x="38" y="114" width="190" height="106" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-        <text x="133" y="142" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">ADAPTER 12V DC</text>
-        <text x="133" y="161" fill="#cbd5e1" font-size="11.5" text-anchor="middle">3A (hoặc 5A nếu tải lớn)</text>
-        <circle cx="228" cy="146" r="5" fill="#dc2626"/>
-        <text x="216" y="150" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="end">+12V</text>
-        <circle cx="228" cy="190" r="5" fill="#94a3b8"/>
-        <text x="216" y="194" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="end">GND</text>
-        <rect x="52" y="176" width="120" height="28" rx="4" fill="#334155"/>
-        <text x="112" y="194" fill="#fde047" font-size="10.5" font-weight="700" text-anchor="middle">⚡ NGUỒN TỔNG</text>
+        <rect x="38" y="114" width="194" height="104" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+        <text x="135" y="142" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">ADAPTER 12V – 3A</text>
+        <text x="135" y="160" fill="#cbd5e1" font-size="11" text-anchor="middle">Nguồn tổng duy nhất (DC)</text>
+        <rect x="54" y="174" width="120" height="28" rx="4" fill="#334155"/>
+        <text x="114" y="192" fill="#fde047" font-size="10.5" font-weight="700" text-anchor="middle">⚡ ĐỒNG BỘ 12V DC</text>
+        <circle cx="232" cy="146" r="5" fill="#dc2626"/><text x="220" y="150" fill="#fca5a5" font-size="10.5" font-weight="700" text-anchor="end">+12V</text>
+        <circle cx="232" cy="190" r="5" fill="#94a3b8"/><text x="220" y="194" fill="#cbd5e1" font-size="10.5" font-weight="700" text-anchor="end">GND</text>
 
-        <!-- LM2596 Buck Converter -->
-        <rect x="292" y="114" width="212" height="106" rx="8" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
-        <text x="398" y="140" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">MẠCH HẠ ÁP LM2596</text>
-        <text x="398" y="158" fill="#dbeafe" font-size="11" text-anchor="middle">Chỉnh biến trở đúng 5.0V (VOM)</text>
-        <rect x="330" y="172" width="136" height="26" rx="4" fill="#1e3a8a"/>
-        <text x="398" y="189" fill="#fde047" font-size="10.5" font-weight="700" text-anchor="middle">⚠ ĐO 5.0V TRƯỚC KHI NỐI</text>
-        <circle cx="292" cy="146" r="5" fill="#dc2626"/>
-        <text x="303" y="150" fill="#fff" font-size="10.5" font-weight="700">IN+</text>
-        <circle cx="292" cy="190" r="5" fill="#94a3b8"/>
-        <text x="303" y="194" fill="#fff" font-size="10.5" font-weight="700">IN−</text>
-        <circle cx="504" cy="146" r="5" fill="#ef4444"/>
-        <text x="493" y="150" fill="#fff" font-size="10.5" font-weight="700" text-anchor="end">5V</text>
-        <circle cx="504" cy="190" r="5" fill="#94a3b8"/>
-        <text x="493" y="194" fill="#fff" font-size="10.5" font-weight="700" text-anchor="end">GND</text>
+        <rect x="292" y="114" width="218" height="104" rx="8" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
+        <text x="401" y="139" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">MẠCH HẠ ÁP LM2596</text>
+        <text x="401" y="157" fill="#dbeafe" font-size="11" text-anchor="middle">12V → 5.0V DC (3A)</text>
+        <rect x="328" y="170" width="146" height="26" rx="4" fill="#1e3a8a"/>
+        <text x="401" y="187" fill="#fde047" font-size="10.5" font-weight="700" text-anchor="middle">⚠ ĐO 5.0V TRƯỚC KHI NỐI</text>
+        <circle cx="292" cy="146" r="5" fill="#dc2626"/><circle cx="292" cy="190" r="5" fill="#94a3b8"/>
+        <circle cx="510" cy="146" r="5" fill="#ef4444"/><text x="498" y="150" fill="#fff" font-size="10.5" font-weight="700" text-anchor="end">5V</text>
+        <circle cx="510" cy="190" r="5" fill="#94a3b8"/><text x="498" y="194" fill="#fff" font-size="10.5" font-weight="700" text-anchor="end">GND</text>
 
-        <!-- 12V -> LM2596 + 12V bus to Relay COM -->
-        <path d="M 228 146 L 292 146" stroke="#b91c1c" stroke-width="4" fill="none"/>
-        <path d="M 260 146 L 260 100 L 1004 100 L 1004 420 L 920 420" stroke="#b91c1c" stroke-width="3.2" fill="none"/>
-        <text x="640" y="95" fill="#b91c1c" font-size="11" font-weight="700" text-anchor="middle">NHÁNH NGUỒN +12V DC (cấp chung tới COM1–COM4 của Relay)</text>
-        <circle cx="260" cy="146" r="4.5" fill="#b91c1c"/>
+        <!-- +12V bus to Relay COM1-4 -->
+        <path d="M 232 146 L 292 146" stroke="#b91c1c" stroke-width="4" fill="none"/>
+        <path d="M 262 146 L 262 102 L 966 102 L 966 392 L 920 392" stroke="#b91c1c" stroke-width="3.2" fill="none"/>
+        <circle cx="262" cy="146" r="4.5" fill="#b91c1c"/>
+        <text x="640" y="96" fill="#b91c1c" font-size="11" font-weight="700" text-anchor="middle">NHÁNH +12V DC (cấp chung COM1–COM4 trên Relay)</text>
 
-        <!-- Common GND from Adapter -> LM2596 -> Rail -->
-        <path d="M 228 190 L 292 190" stroke="#475569" stroke-width="4" fill="none"/>
-        <path d="M 504 190 L 552 190 L 552 252" stroke="#475569" stroke-width="3" fill="none"/>
-        <path d="M 552 252 L 552 790 L 1320 790" stroke="#475569" stroke-width="2.6" stroke-dasharray="10,4" fill="none"/>
-        <text x="900" y="806" fill="#334155" font-size="11" font-weight="700" text-anchor="middle">ĐƯỜNG GND CHUNG (nối chung Adapter 12V, LM2596, Uno, Relay, Servo, ESP32-CAM &amp; âm 4 tải 12V)</text>
+        <!-- +5.0V bus -->
+        <path d="M 510 146 L 560 146 L 560 282" stroke="#ef4444" stroke-width="3.2" fill="none"/>
+        <path d="M 560 146 L 948 146 L 948 176 L 996 176" stroke="#ef4444" stroke-width="2.4" fill="none"/>
+        <path d="M 948 176 L 948 338 L 920 338" stroke="#ef4444" stroke-width="2.4" fill="none"/>
+        <circle cx="948" cy="176" r="4" fill="#ef4444"/>
+        <text x="748" y="139" fill="#dc2626" font-size="11" font-weight="700" text-anchor="middle">NHÁNH +5.0V DC (cấp ESP32-S3, Servo &amp; cuộn Relay)</text>
 
-        <!-- 5.0V Regulated Rail -->
-        <path d="M 504 146 L 534 146 L 534 234" stroke="#ef4444" stroke-width="3.2" fill="none"/>
-        <path d="M 534 146 L 966 146" stroke="#ef4444" stroke-width="2.6" fill="none"/>
-        <text x="720" y="139" fill="#dc2626" font-size="11" font-weight="700" text-anchor="middle">NHÁNH NGUỒN +5.0V DC (từ LM2596)</text>
-        <!-- Branch to Arduino Uno 5V -->
-        <path d="M 534 234 L 444 234 L 444 338 L 468 338" stroke="#ef4444" stroke-width="2.4" fill="none"/>
-        <!-- Branch to Relay VCC/JD-VCC -->
-        <path d="M 966 146 L 966 362 L 920 362" stroke="#ef4444" stroke-width="2.2" fill="none"/>
-        <circle cx="966" cy="146" r="4" fill="#ef4444"/>
-        <!-- Branch to Servo 5V -->
-        <path d="M 966 286 L 996 286" stroke="#ef4444" stroke-width="2.2" fill="none"/>
-        <circle cx="966" cy="286" r="4" fill="#ef4444"/>
-        <!-- Branch to ESP32-CAM 5V -->
-        <path d="M 966 146 L 996 146" stroke="#ef4444" stroke-width="2.2" fill="none"/>
-
-        <!-- Decoupling Cap 1 (ESP32-CAM) -->
-        <g transform="translate(972, 160)">
-          <rect x="-14" y="0" width="28" height="32" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <!-- Decoupling Cap C1 (ESP32-S3 5V) -->
+        <g transform="translate(612, 168)">
+          <rect x="-18" y="0" width="36" height="34" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
           <text x="0" y="14" fill="#92400e" font-size="9" font-weight="700" text-anchor="middle">C1</text>
-          <text x="0" y="25" fill="#92400e" font-size="8" font-weight="700" text-anchor="middle">470µF</text>
-          <line x1="0" y1="-14" x2="0" y2="0" stroke="#ef4444" stroke-width="1.8"/>
-          <line x1="0" y1="32" x2="0" y2="48" stroke="#475569" stroke-width="1.8"/>
-          <text x="18" y="20" fill="#b45309" font-size="9" font-weight="700">Chống reset</text>
+          <text x="0" y="26" fill="#92400e" font-size="8.5" font-weight="700" text-anchor="middle">470µF</text>
+          <line x1="0" y1="-22" x2="0" y2="0" stroke="#ef4444" stroke-width="1.8"/>
+          <line x1="0" y1="34" x2="0" y2="50" stroke="#475569" stroke-width="1.8"/>
+          <text x="24" y="21" fill="#b45309" font-size="9.5" font-weight="700">Chống sụt áp Wi-Fi/Cam</text>
         </g>
 
-        <!-- GND links for LM2596/Uno/Relay -->
-        <path d="M 552 380 L 468 380" stroke="#475569" stroke-width="2" fill="none"/>
-        <circle cx="552" cy="380" r="3.5" fill="#475569"/>
-        <path d="M 552 208 L 972 208" stroke="#475569" stroke-width="1.8" fill="none"/>
-        <circle cx="552" cy="208" r="3.5" fill="#475569"/>
-        <path d="M 972 208 L 996 208" stroke="#475569" stroke-width="1.8" fill="none"/>
+        <!-- Common GND bus -->
+        <path d="M 232 190 L 292 190" stroke="#475569" stroke-width="4" fill="none"/>
+        <path d="M 510 190 L 538 190 L 538 788 L 1368 788" stroke="#475569" stroke-width="2.6" stroke-dasharray="10,4" fill="none"/>
+        <path d="M 538 218 L 612 218" stroke="#475569" stroke-width="1.8"/>
+        <text x="900" y="805" fill="#334155" font-size="11" font-weight="700" text-anchor="middle">ĐƯỜNG GND CHUNG (Adapter 12V, LM2596, ESP32-S3, Cảm biến, OLED, Relay, Servo &amp; âm 4 tải 12V)</text>
       </g>
 
-      <!-- ==================== LAYER: MCU (always visible) ==================== -->
+      <!-- MCU: ESP32-S3-CAM -->
       <g class="layer" data-layer="mcu">
-        <rect x="468" y="294" width="224" height="332" rx="12" fill="#0e7490" stroke="#155e75" stroke-width="3"/>
-        <rect x="484" y="310" width="192" height="44" rx="6" fill="#083344"/>
-        <text x="580" y="330" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">ARDUINO UNO R3</text>
-        <text x="580" y="346" fill="#a5f3fc" font-size="10.5" text-anchor="middle">Bộ điều khiển trung tâm (5V)</text>
+        <rect x="468" y="262" width="236" height="398" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+        <rect x="484" y="276" width="204" height="58" rx="6" fill="#064e3b"/>
+        <text x="586" y="298" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">ESP32-S3-WROOM-1 CAM</text>
+        <text x="586" y="314" fill="#a7f3d0" font-size="10.5" text-anchor="middle">N16R8 · OV2640 tích hợp · USB-C</text>
+        <text x="586" y="328" fill="#6ee7b7" font-size="9.5" text-anchor="middle">Wi-Fi 2.4 GHz · NTP 06:00–20:00 · NVS</text>
 
         <!-- Left Pins -->
         <g font-size="11" font-weight="700">
-          <circle cx="468" cy="338" r="5" fill="#ef4444"/><text x="480" y="342" fill="#fecaca">5V (nguồn ngoài)</text>
-          <circle cx="468" cy="380" r="5" fill="#64748b"/><text x="480" y="384" fill="#e2e8f0">GND</text>
-          <circle cx="468" cy="422" r="5" fill="#eab308"/><text x="480" y="426" fill="#fef08a">A0 (TDS / Ẩm đất)</text>
-          <circle cx="468" cy="464" r="5" fill="#22c55e"/><text x="480" y="468" fill="#bbf7d0">A4 (I2C SDA)</text>
-          <circle cx="468" cy="506" r="5" fill="#14b8a6"/><text x="480" y="510" fill="#99f6e4">A5 (I2C SCL)</text>
-          <circle cx="468" cy="548" r="5" fill="#a855f7"/><text x="480" y="552" fill="#e9d5ff">D2 (DHT22 DATA)</text>
-          <circle cx="468" cy="590" r="5" fill="#f59e0b"/><text x="480" y="594" fill="#fde68a">D8 (Nút G1/G2)</text>
+          <circle cx="468" cy="356" r="5" fill="#ef4444"/><text x="480" y="360" fill="#fecaca">5V (từ LM2596)</text>
+          <circle cx="468" cy="390" r="5" fill="#fb923c"/><text x="480" y="394" fill="#fed7aa">3.3V OUT (cảm biến/OLED)</text>
+          <circle cx="468" cy="424" r="5" fill="#64748b"/><text x="480" y="428" fill="#e2e8f0">GND</text>
+          <circle cx="468" cy="462" r="5" fill="#eab308"/><text x="480" y="466" fill="#fef08a">GPIO 1 (ADC1 — TDS)</text>
+          <circle cx="468" cy="500" r="5" fill="#a855f7"/><text x="480" y="504" fill="#e9d5ff">GPIO 2 (DHT22 DATA)</text>
+          <circle cx="468" cy="538" r="5" fill="#06b6d4"/><text x="480" y="542" fill="#a5f3fc">GPIO 14 (DS18B20)</text>
+          <circle cx="468" cy="576" r="5" fill="#22c55e"/><text x="480" y="580" fill="#bbf7d0">GPIO 41 / 42 (OLED I2C)</text>
+          <circle cx="468" cy="614" r="5" fill="#f59e0b"/><text x="480" y="618" fill="#fde68a">GPIO 47 (Nút G1/G2)</text>
         </g>
 
         <!-- Right Pins -->
         <g font-size="11" font-weight="700" text-anchor="end">
-          <circle cx="692" cy="340" r="5" fill="#0284c7"/><text x="680" y="344" fill="#bae6fd">D10 (Soft-RX)</text>
-          <circle cx="692" cy="378" r="5" fill="#0ea5e9"/><text x="680" y="382" fill="#bae6fd">D11 (Soft-TX)</text>
-          <circle cx="692" cy="426" r="5" fill="#ea580c"/><text x="680" y="430" fill="#fed7aa">D9 (Servo PWM)</text>
-          <circle cx="692" cy="474" r="5" fill="#16a34a"/><text x="680" y="478" fill="#bbf7d0">D4 (Relay 1 Bơm)</text>
-          <circle cx="692" cy="512" r="5" fill="#dc2626"/><text x="680" y="516" fill="#fecaca">D5 (Relay 2 Sưởi)</text>
-          <circle cx="692" cy="550" r="5" fill="#2563eb"/><text x="680" y="554" fill="#bfdbfe">D6 (Relay 3 Quạt)</text>
-          <circle cx="692" cy="588" r="5" fill="#db2777"/><text x="680" y="592" fill="#fbcfe8">D7 (Relay 4 LED)</text>
+          <circle cx="704" cy="378" r="5" fill="#ea580c"/><text x="692" y="382" fill="#fed7aa">GPIO 21 (Servo PWM)</text>
+          <circle cx="704" cy="456" r="5" fill="#16a34a"/><text x="692" y="460" fill="#bbf7d0">GPIO 38 (Relay 1 Bơm)</text>
+          <circle cx="704" cy="496" r="5" fill="#0284c7"/><text x="692" y="500" fill="#bae6fd">GPIO 39 (Relay 2 Đối lưu)</text>
+          <circle cx="704" cy="536" r="5" fill="#2563eb"/><text x="692" y="540" fill="#bfdbfe">GPIO 40 (Relay 3 Quạt hút)</text>
+          <circle cx="704" cy="576" r="5" fill="#db2777"/><text x="692" y="580" fill="#fbcfe8">GPIO 48 (Relay 4 LED trắng)</text>
         </g>
+        <path d="M 560 282 L 560 356 L 468 356" stroke="#ef4444" stroke-width="2" fill="none" opacity="0.0"/>
+        <path d="M 468 356 L 454 356 L 454 244 L 560 244" stroke="#ef4444" stroke-width="2.2" fill="none"/>
+        <path d="M 468 424 L 444 424 L 444 788 L 538 788" stroke="#475569" stroke-width="2.2" fill="none"/>
 
-        <!-- USB Warning badge -->
-        <rect x="486" y="640" width="188" height="32" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
-        <text x="580" y="660" fill="#b91c1c" font-size="10.5" font-weight="700" text-anchor="middle">⚠ Rút dây 5V ngoài khi cắm USB</text>
+        <rect x="486" y="674" width="200" height="32" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+        <text x="586" y="694" fill="#b91c1c" font-size="10.5" font-weight="700" text-anchor="middle">⚠ Rút 5V ngoài khi cắm USB-C</text>
       </g>
 
-      <!-- ==================== LAYER: SENSORS & LCD ==================== -->
+      <!-- SENSORS & OLED (3.3V) -->
       <g class="layer" data-layer="sensors">
-        <!-- Module TDS Analog -->
-        <rect x="42" y="294" width="244" height="96" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
-        <text x="164" y="318" fill="#0c4a6e" font-size="13" font-weight="700" text-anchor="middle">MODULE CẢM BIẾN TDS ANALOG</text>
-        <text x="164" y="336" fill="#0369a1" font-size="11" text-anchor="middle">Đầu dò thả trong bình dinh dưỡng</text>
-        <text x="164" y="352" fill="#0369a1" font-size="10.5" text-anchor="middle">(3.3–5.5V · đo nồng độ PPM)</text>
-        <text x="164" y="372" fill="#475569" font-size="9.5" text-anchor="middle">* Bản Bầu Đất: thay bằng cảm biến ẩm điện dung</text>
-        <circle cx="286" cy="340" r="5" fill="#eab308"/>
-        <path d="M 286 340 L 380 340 L 380 422 L 468 422" stroke="#ca8a04" stroke-width="2.6" fill="none"/>
-        <text x="334" y="333" fill="#a16207" font-size="10.5" font-weight="700">AOUT → A0</text>
+        <rect x="42" y="262" width="246" height="82" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <text x="165" y="286" fill="#0c4a6e" font-size="12.5" font-weight="700" text-anchor="middle">MODULE CẢM BIẾN TDS ANALOG</text>
+        <text x="165" y="305" fill="#0369a1" font-size="11" text-anchor="middle">VCC = 3.3V · Thả trong bình tối màu</text>
+        <text x="165" y="324" fill="#0369a1" font-size="10" text-anchor="middle">Bù nhiệt chuẩn bằng nước từ DS18B20</text>
+        <circle cx="288" cy="302" r="5" fill="#eab308"/>
+        <path d="M 288 302 L 392 302 L 392 462 L 468 462" stroke="#ca8a04" stroke-width="2.4" fill="none"/>
+        <text x="340" y="296" fill="#a16207" font-size="10" font-weight="700" text-anchor="middle">AOUT → IO1</text>
 
-        <!-- LCD 1602 I2C -->
-        <rect x="42" y="422" width="244" height="106" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
-        <text x="164" y="446" fill="#14532d" font-size="13" font-weight="700" text-anchor="middle">MÀN HÌNH LCD 1602 + I2C</text>
-        <rect x="76" y="456" width="176" height="40" rx="4" fill="#1d4ed8"/>
-        <text x="164" y="473" fill="#ffffff" font-family="Consolas, monospace" font-size="11" text-anchor="middle">25.5C 78% 320ppm</text>
-        <text x="164" y="489" fill="#ffffff" font-family="Consolas, monospace" font-size="11" text-anchor="middle">G2A P0 H0 F0 L1 </text>
-        <text x="164" y="514" fill="#166534" font-size="10.5" text-anchor="middle">Địa chỉ I2C: 0x27 (hoặc 0x3F) · 5V</text>
-        <circle cx="286" cy="464" r="5" fill="#22c55e"/>
-        <circle cx="286" cy="506" r="5" fill="#14b8a6"/>
-        <path d="M 286 464 L 468 464" stroke="#16a34a" stroke-width="2.6" fill="none"/>
-        <text x="366" y="458" fill="#15803d" font-size="10.5" font-weight="700" text-anchor="middle">SDA → A4</text>
-        <path d="M 286 506 L 468 506" stroke="#0d9488" stroke-width="2.6" fill="none"/>
-        <text x="366" y="500" fill="#0f766e" font-size="10.5" font-weight="700" text-anchor="middle">SCL → A5</text>
+        <rect x="42" y="362" width="246" height="76" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+        <text x="165" y="386" fill="#581c87" font-size="12.5" font-weight="700" text-anchor="middle">CẢM BIẾN NHIỆT ẨM DHT22</text>
+        <text x="165" y="405" fill="#6b21a8" font-size="11" text-anchor="middle">VCC = 3.3V · Đo không khí buồng ươm</text>
+        <text x="165" y="422" fill="#7e22ce" font-size="9.5" text-anchor="middle">Trở 10kΩ DATA–3.3V nếu mua loại rời 4 chân</text>
+        <circle cx="288" cy="400" r="5" fill="#a855f7"/>
+        <path d="M 288 400 L 374 400 L 374 500 L 468 500" stroke="#9333ea" stroke-width="2.4" fill="none"/>
+        <text x="331" y="394" fill="#7e22ce" font-size="10" font-weight="700" text-anchor="middle">DATA → IO2</text>
 
-        <!-- DHT22 -->
-        <rect x="42" y="556" width="244" height="90" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
-        <text x="164" y="580" fill="#581c87" font-size="13" font-weight="700" text-anchor="middle">CẢM BIẾN NHIỆT ẨM DHT22</text>
-        <text x="164" y="598" fill="#6b21a8" font-size="11" text-anchor="middle">Lắp trong nhà kính · Nguồn 5V / GND</text>
-        <text x="164" y="618" fill="#7e22ce" font-size="10" text-anchor="middle">Thêm trở kéo lên 10kΩ (DATA–5V) nếu loại 4 chân rời</text>
-        <circle cx="286" cy="586" r="5" fill="#a855f7"/>
-        <path d="M 286 586 L 352 586 L 352 548 L 468 548" stroke="#9333ea" stroke-width="2.6" fill="none"/>
-        <text x="410" y="542" fill="#7e22ce" font-size="10.5" font-weight="700" text-anchor="middle">DATA → D2</text>
+        <rect x="42" y="456" width="246" height="82" rx="8" fill="#cffafe" stroke="#0891b2" stroke-width="2"/>
+        <text x="165" y="480" fill="#164e63" font-size="12.5" font-weight="700" text-anchor="middle">ĐẦU DÒ NƯỚC DS18B20</text>
+        <text x="165" y="499" fill="#0e7490" font-size="11" text-anchor="middle">Chống nước · Thả bình dinh dưỡng</text>
+        <text x="165" y="518" fill="#155e75" font-size="10" font-weight="700" text-anchor="middle">+ Trở kéo lên 4.7kΩ (DATA → 3.3V)</text>
+        <circle cx="288" cy="496" r="5" fill="#06b6d4"/>
+        <path d="M 288 496 L 356 496 L 356 538 L 468 538" stroke="#0891b2" stroke-width="2.4" fill="none"/>
+        <text x="412" y="532" fill="#0e7490" font-size="10" font-weight="700" text-anchor="middle">IO14 (1-Wire)</text>
 
-        <!-- Push Button G1/G2 -->
-        <rect x="42" y="672" width="244" height="72" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-        <text x="164" y="698" fill="#78350f" font-size="13" font-weight="700" text-anchor="middle">NÚT NHẤN CHUYỂN G1 / G2</text>
-        <text x="164" y="718" fill="#92400e" font-size="11" text-anchor="middle">1 chân → D8 (INPUT_PULLUP) · Chân kia → GND</text>
-        <circle cx="286" cy="708" r="5" fill="#f59e0b"/>
-        <path d="M 286 708 L 408 708 L 408 590 L 468 590" stroke="#d97706" stroke-width="2.6" fill="none"/>
-        <text x="348" y="702" fill="#b45309" font-size="10.5" font-weight="700" text-anchor="middle">D8 ↔ GND</text>
+        <rect x="42" y="556" width="246" height="100" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+        <text x="165" y="578" fill="#14532d" font-size="12.5" font-weight="700" text-anchor="middle">OLED 0.96" I2C (SSD1306 · 3.3V)</text>
+        <rect x="84" y="588" width="162" height="46" rx="4" fill="#0f172a"/>
+        <text x="165" y="603" fill="#e2e8f0" font-family="Consolas, monospace" font-size="9.5" text-anchor="middle">G2 AUTO  14:25</text>
+        <text x="165" y="616" fill="#38bdf8" font-family="Consolas, monospace" font-size="9.5" text-anchor="middle">Nuoc:23.8C  320ppm</text>
+        <text x="165" y="628" fill="#4ade80" font-family="Consolas, monospace" font-size="9.5" text-anchor="middle">P:0 C:1 F:0 L:1</text>
+        <text x="165" y="649" fill="#166534" font-size="9.5" text-anchor="middle">Địa chỉ I2C: 0x3C · SDA IO41 / SCL IO42</text>
+        <circle cx="288" cy="604" r="5" fill="#22c55e"/>
+        <path d="M 288 604 L 338 604 L 338 576 L 468 576" stroke="#16a34a" stroke-width="2.6" fill="none"/>
+        <text x="403" y="570" fill="#15803d" font-size="10" font-weight="700" text-anchor="middle">SDA/SCL → 41/42</text>
 
-        <!-- Common 5V/GND note for left modules -->
-        <text x="164" y="766" fill="#475569" font-size="10.5" font-weight="600" text-anchor="middle">Cả TDS, LCD 1602 và DHT22 đều lấy nguồn 5V &amp; GND chung</text>
+        <rect x="42" y="674" width="246" height="68" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="165" y="699" fill="#78350f" font-size="12.5" font-weight="700" text-anchor="middle">NÚT NHẤN CHUYỂN G1 / G2</text>
+        <text x="165" y="718" fill="#92400e" font-size="10.5" text-anchor="middle">1 chân → GPIO 47 (INPUT_PULLUP) · Kia → GND</text>
+        <circle cx="288" cy="708" r="5" fill="#f59e0b"/>
+        <path d="M 288 708 L 418 708 L 418 614 L 468 614" stroke="#d97706" stroke-width="2.4" fill="none"/>
+        <text x="352" y="702" fill="#b45309" font-size="10" font-weight="700" text-anchor="middle">IO47 ↔ GND</text>
       </g>
 
-      <!-- ==================== LAYER: UART & SERVO ==================== -->
-      <g class="layer" data-layer="uart">
-        <!-- ESP32-CAM -->
-        <rect x="996" y="114" width="356" height="126" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="2.5"/>
-        <text x="1174" y="139" fill="#ffffff" font-size="13.5" font-weight="700" text-anchor="middle">ESP32-CAM (AI-THINKER)</text>
-        <text x="1174" y="157" fill="#7dd3fc" font-size="11" text-anchor="middle">WebServer: http://uom-mam.local · Wi-Fi 2.4 GHz</text>
-        <rect x="1088" y="168" width="248" height="28" rx="4" fill="#1e293b"/>
-        <text x="1212" y="186" fill="#fde047" font-size="10.5" font-weight="700" text-anchor="middle">⚠ Rút 2 dây U0T/U0R trước khi nạp code</text>
-        <text x="1212" y="216" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Logic UART 3.3V · Flash tự tắt sau 2 phút</text>
-        <circle cx="996" cy="146" r="5" fill="#ef4444"/><text x="1008" y="150" fill="#fca5a5" font-size="10.5" font-weight="700">5V</text>
-        <circle cx="996" cy="208" r="5" fill="#94a3b8"/><text x="1008" y="212" fill="#cbd5e1" font-size="10.5" font-weight="700">GND</text>
-        <circle cx="996" cy="170" r="5" fill="#0284c7"/><text x="1008" y="174" fill="#bae6fd" font-size="10.5" font-weight="700">U0T</text>
-        <circle cx="996" cy="190" r="5" fill="#38bdf8"/><text x="1008" y="194" fill="#bae6fd" font-size="10.5" font-weight="700">U0R</text>
-
-        <!-- Direct U0T (3.3V) -> Uno D10 -->
-        <path d="M 996 170 L 892 170 L 892 222 L 732 222 L 732 340 L 692 340" stroke="#0284c7" stroke-width="2.4" fill="none" marker-end="url(#arrCyan)"/>
-        <text x="812" y="216" fill="#0369a1" font-size="10.5" font-weight="700" text-anchor="middle">U0T (TX 3.3V) → D10 (nối thẳng)</text>
-
-        <!-- Voltage Divider Box (5V -> 3.33V) -->
-        <rect x="748" y="242" width="194" height="90" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
-        <text x="845" y="260" fill="#854d0e" font-size="10.5" font-weight="700" text-anchor="middle">CẦU CHIA ÁP UART (5V → 3.33V)</text>
-        <!-- R1 = 1k series -->
-        <path d="M 692 378 L 722 378 L 722 286 L 764 286" stroke="#0ea5e9" stroke-width="2.4" fill="none"/>
-        <rect x="764" y="276" width="52" height="20" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
-        <text x="790" y="290" fill="#78350f" font-size="10.5" font-weight="700" text-anchor="middle">1kΩ</text>
-        <path d="M 816 286 L 868 286" stroke="#0ea5e9" stroke-width="2.4" fill="none"/>
-        <circle cx="844" cy="286" r="4" fill="#0369a1"/>
-        <!-- R2 = 2k to GND -->
-        <path d="M 844 286 L 844 298" stroke="#475569" stroke-width="2"/>
-        <rect x="822" y="298" width="44" height="18" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
-        <text x="844" y="311" fill="#1e293b" font-size="10" font-weight="700" text-anchor="middle">2kΩ</text>
-        <text x="886" y="311" fill="#475569" font-size="10" font-weight="700">→ GND</text>
-        <path d="M 844 316 L 844 328" stroke="#475569" stroke-width="1.8"/>
-        <!-- Output to U0R -->
-        <path d="M 868 286 L 914 286 L 914 190 L 996 190" stroke="#0ea5e9" stroke-width="2.4" fill="none" marker-end="url(#arrCyan)"/>
-        <text x="904" y="278" fill="#0369a1" font-size="9.5" font-weight="700">3.33V</text>
-
-        <!-- Servo SG90/MG90S -->
-        <rect x="996" y="260" width="356" height="74" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
-        <text x="1174" y="286" fill="#7c2d12" font-size="13" font-weight="700" text-anchor="middle">ĐỘNG CƠ SERVO SG90 / MG90S (MỞ MÁI)</text>
-        <text x="1174" y="305" fill="#9a3412" font-size="11" text-anchor="middle">Đóng 0° (giữ ẩm) · Mở 70° (xả nóng ẩm) · Tự detach sau 600ms</text>
-        <text x="1174" y="322" fill="#c2410c" font-size="10" font-weight="700" text-anchor="middle">+ Tụ lọc C2 (470µF) sát chân 5V/GND Servo</text>
-        <circle cx="996" cy="286" r="5" fill="#ef4444"/>
-        <circle cx="996" cy="316" r="5" fill="#ea580c"/>
-        <path d="M 692 426 L 728 426 L 728 316 L 996 316" stroke="#ea580c" stroke-width="2.6" fill="none" marker-end="url(#arrOrg)"/>
-        <text x="860" y="346" fill="#c2410c" font-size="10.5" font-weight="700" text-anchor="middle">D9 → Dây tín hiệu (Cam/Vàng)</text>
+      <!-- SERVO -->
+      <g class="layer" data-layer="servo">
+        <rect x="996" y="140" width="356" height="84" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+        <text x="1174" y="166" fill="#7c2d12" font-size="13" font-weight="700" text-anchor="middle">ĐỘNG CƠ SERVO SG90 / MG90S (MỞ MÁI)</text>
+        <text x="1174" y="186" fill="#9a3412" font-size="11" text-anchor="middle">Đóng 0° · Mở 70° · PWM LEDC Timer 1 (tự ngắt giữ sau 700ms)</text>
+        <text x="1174" y="205" fill="#c2410c" font-size="10" font-weight="700" text-anchor="middle">Nguồn 5.0V LM2596 + Tụ lọc C2 (470µF) sát chân Servo</text>
+        <circle cx="996" cy="176" r="5" fill="#ef4444"/>
+        <circle cx="996" cy="204" r="5" fill="#ea580c"/>
+        <path d="M 704 378 L 732 378 L 732 204 L 996 204" stroke="#ea580c" stroke-width="2.6" fill="none" marker-end="url(#arrOrg)"/>
+        <text x="862" y="198" fill="#c2410c" font-size="10.5" font-weight="700" text-anchor="middle">GPIO 21 → Tín hiệu (Cam/Vàng)</text>
       </g>
 
-      <!-- ==================== LAYER: RELAYS & 12V LOADS ==================== -->
+      <!-- RELAYS & 4 LOADS -->
       <g class="layer" data-layer="relays">
-        <!-- 4-Ch Relay Module -->
-        <rect x="756" y="352" width="164" height="278" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/>
-        <text x="838" y="378" fill="#1e3a8a" font-size="12.5" font-weight="700" text-anchor="middle">RELAY 4 KÊNH</text>
-        <text x="838" y="395" fill="#1d4ed8" font-size="10.5" font-weight="700" text-anchor="middle">5V · Kích mức LOW</text>
-        <text x="838" y="416" fill="#1e40af" font-size="10" text-anchor="middle">VCC / JD-VCC ← 5.0V</text>
-        <text x="838" y="432" fill="#b91c1c" font-size="10" font-weight="700" text-anchor="middle">COM1–4 ← +12V</text>
+        <rect x="756" y="318" width="164" height="302" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/>
+        <text x="838" y="346" fill="#1e3a8a" font-size="12.5" font-weight="700" text-anchor="middle">RELAY 4 KÊNH</text>
+        <text x="838" y="363" fill="#1d4ed8" font-size="10.5" font-weight="700" text-anchor="middle">Jumper HIGH (3.3V)</text>
+        <text x="838" y="382" fill="#1e40af" font-size="10" text-anchor="middle">VCC ← 5.0V LM2596</text>
+        <text x="838" y="398" fill="#b91c1c" font-size="10" font-weight="700" text-anchor="middle">COM1–4 ← +12V</text>
 
-        <!-- Control inputs D4-D7 -> IN1-IN4 -->
-        <circle cx="756" cy="474" r="5" fill="#16a34a"/><text x="767" y="478" fill="#14532d" font-size="10.5" font-weight="700">IN1</text>
-        <circle cx="756" cy="512" r="5" fill="#dc2626"/><text x="767" y="516" fill="#7f1d1d" font-size="10.5" font-weight="700">IN2</text>
-        <circle cx="756" cy="550" r="5" fill="#2563eb"/><text x="767" y="554" fill="#1e3a8a" font-size="10.5" font-weight="700">IN3</text>
-        <circle cx="756" cy="588" r="5" fill="#db2777"/><text x="767" y="592" fill="#831843" font-size="10.5" font-weight="700">IN4</text>
+        <circle cx="756" cy="456" r="5" fill="#16a34a"/><text x="768" y="460" fill="#14532d" font-size="10.5" font-weight="700">IN1</text>
+        <circle cx="756" cy="496" r="5" fill="#0284c7"/><text x="768" y="500" fill="#0c4a6e" font-size="10.5" font-weight="700">IN2</text>
+        <circle cx="756" cy="536" r="5" fill="#2563eb"/><text x="768" y="540" fill="#1e3a8a" font-size="10.5" font-weight="700">IN3</text>
+        <circle cx="756" cy="576" r="5" fill="#db2777"/><text x="768" y="580" fill="#831843" font-size="10.5" font-weight="700">IN4</text>
+        <path d="M 704 456 L 756 456" stroke="#16a34a" stroke-width="2.5"/>
+        <path d="M 704 496 L 756 496" stroke="#0284c7" stroke-width="2.5"/>
+        <path d="M 704 536 L 756 536" stroke="#2563eb" stroke-width="2.5"/>
+        <path d="M 704 576 L 756 576" stroke="#db2777" stroke-width="2.5"/>
 
-        <path d="M 692 474 L 756 474" stroke="#16a34a" stroke-width="2.5"/>
-        <path d="M 692 512 L 756 512" stroke="#dc2626" stroke-width="2.5"/>
-        <path d="M 692 550 L 756 550" stroke="#2563eb" stroke-width="2.5"/>
-        <path d="M 692 588 L 756 588" stroke="#db2777" stroke-width="2.5"/>
+        <circle cx="920" cy="456" r="5" fill="#b91c1c"/><text x="908" y="460" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO1</text>
+        <circle cx="920" cy="496" r="5" fill="#b91c1c"/><text x="908" y="500" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO2</text>
+        <circle cx="920" cy="536" r="5" fill="#b91c1c"/><text x="908" y="540" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO3</text>
+        <circle cx="920" cy="576" r="5" fill="#b91c1c"/><text x="908" y="580" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO4</text>
 
-        <!-- NO Outputs -->
-        <circle cx="920" cy="474" r="5" fill="#b91c1c"/><text x="909" y="478" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO1</text>
-        <circle cx="920" cy="512" r="5" fill="#b91c1c"/><text x="909" y="516" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO2</text>
-        <circle cx="920" cy="550" r="5" fill="#b91c1c"/><text x="909" y="554" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO3</text>
-        <circle cx="920" cy="588" r="5" fill="#b91c1c"/><text x="909" y="592" fill="#7f1d1d" font-size="10" font-weight="700" text-anchor="end">NO4</text>
+        <path d="M 920 456 L 962 456 L 962 346 L 996 346" stroke="#16a34a" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
+        <rect x="996" y="302" width="356" height="86" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="1174" y="326" fill="#14532d" font-size="13" font-weight="700" text-anchor="middle">1. BƠM CHÌM EBB &amp; FLOW 12V</text>
+        <text x="1174" y="346" fill="#166534" font-size="11" text-anchor="middle">G1: 90s / 24h (nước sạch) · G2: 90s / 12h (200–400 ppm)</text>
+        <rect x="1038" y="356" width="272" height="20" rx="4" fill="#bbf7d0"/>
+        <text x="1174" y="370" fill="#14532d" font-size="10" font-weight="700" text-anchor="middle">D1: Diode 1N4007 + Ống đen chống rêu</text>
+        <path d="M 1352 346 L 1368 346 L 1368 788" stroke="#475569" stroke-width="2" fill="none"/>
 
-        <!-- LOAD 1: Pump 12V + Diode 1N4007 -->
-        <path d="M 920 474 L 962 474 L 962 418 L 996 418" stroke="#16a34a" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
-        <rect x="996" y="376" width="356" height="80" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-        <text x="1152" y="400" fill="#14532d" font-size="13" font-weight="700" text-anchor="middle">1. BƠM TƯỚI NGẤM ĐÁY 12V</text>
-        <text x="1152" y="418" fill="#166534" font-size="11" text-anchor="middle">Ebb &amp; Flow: 90s / 12h (hoặc phun sương 4s / 3 phút)</text>
-        <rect x="1032" y="427" width="240" height="20" rx="4" fill="#bbf7d0"/>
-        <text x="1152" y="441" fill="#14532d" font-size="10" font-weight="700" text-anchor="middle">D1: Diode 1N4007 song song ngược cực</text>
-        <path d="M 1352 418 L 1368 418 L 1368 790 L 1320 790" stroke="#475569" stroke-width="2" fill="none"/>
+        <path d="M 920 496 L 972 496 L 972 458 L 996 458" stroke="#0284c7" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
+        <rect x="996" y="414" width="356" height="86" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <text x="1174" y="438" fill="#0c4a6e" font-size="13" font-weight="700" text-anchor="middle">2. QUẠT ĐỐI LƯU TÁN LÁ 12V</text>
+        <text x="1174" y="458" fill="#0369a1" font-size="11" text-anchor="middle">Thay tấm sưởi · G2: 15 phút bật / 15 phút nghỉ (giờ sáng)</text>
+        <rect x="1044" y="468" width="260" height="20" rx="4" fill="#bae6fd"/>
+        <text x="1174" y="482" fill="#0c4a6e" font-size="10" font-weight="700" text-anchor="middle">D2: Diode 1N4007 · Chống nấm &amp; tipburn</text>
+        <path d="M 1352 458 L 1368 458" stroke="#475569" stroke-width="2"/>
 
-        <!-- LOAD 2: Heat Mat -->
-        <path d="M 920 512 L 996 512" stroke="#dc2626" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
-        <rect x="996" y="472" width="356" height="80" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
-        <text x="1174" y="496" fill="#7f1d1d" font-size="13" font-weight="700" text-anchor="middle">2. TẤM SƯỞI ĐÁY ƯƠM MẦM</text>
-        <text x="1174" y="514" fill="#991b1b" font-size="11" text-anchor="middle">G1 (ngày 1–4): 24–26°C · G2 (ngày 5–21): TẮT HẲN</text>
-        <rect x="1028" y="523" width="292" height="20" rx="4" fill="#fecaca"/>
-        <text x="1174" y="537" fill="#991b1b" font-size="10" font-weight="700" text-anchor="middle">⚠ Kiểm tra đúng 12V DC (nếu 220V phải cách ly riêng)</text>
-        <path d="M 1352 512 L 1368 512" stroke="#475569" stroke-width="2"/>
+        <path d="M 920 536 L 972 536 L 972 570 L 996 570" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
+        <rect x="996" y="526" width="356" height="86" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="1174" y="550" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">3. QUẠT HÚT XẢ NHIỆT/ẨM 12V (5×5 cm)</text>
+        <text x="1174" y="570" fill="#1d4ed8" font-size="11" text-anchor="middle">Bật cùng Servo 70° khi &gt;26.5°C, ẩm &gt;70% (G2) hoặc nước &gt;26°C</text>
+        <rect x="1044" y="580" width="260" height="20" rx="4" fill="#bfdbfe"/>
+        <text x="1174" y="594" fill="#1e3a8a" font-size="10" font-weight="700" text-anchor="middle">D3: Diode 1N4007 song song ngược cực</text>
+        <path d="M 1352 570 L 1368 570" stroke="#475569" stroke-width="2"/>
 
-        <!-- LOAD 3: Exhaust Fan 12V + Diode 1N4007 -->
-        <path d="M 920 550 L 962 550 L 962 608 L 996 608" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
-        <rect x="996" y="568" width="356" height="80" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-        <text x="1174" y="592" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">3. QUẠT HÚT MINI 12V (5×5 cm)</text>
-        <text x="1174" y="610" fill="#1d4ed8" font-size="11" text-anchor="middle">Bật cùng Servo mở mái 70° khi nóng / ẩm cao</text>
-        <rect x="1054" y="619" width="240" height="20" rx="4" fill="#bfdbfe"/>
-        <text x="1174" y="633" fill="#1e3a8a" font-size="10" font-weight="700" text-anchor="middle">D2: Diode 1N4007 song song ngược cực</text>
-        <path d="M 1352 608 L 1368 608" stroke="#475569" stroke-width="2"/>
+        <path d="M 920 576 L 952 576 L 952 682 L 996 682" stroke="#db2777" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
+        <rect x="996" y="638" width="356" height="86" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+        <text x="1174" y="662" fill="#831843" font-size="13" font-weight="700" text-anchor="middle">4. ĐÈN LED THANH TRẮNG 12V (5000–6500K)</text>
+        <text x="1174" y="682" fill="#9d174d" font-size="11" text-anchor="middle">G1: Tắt · G2: Theo giờ thực NTP 06:00–20:00 (14h/ngày)</text>
+        <text x="1174" y="703" fill="#be185d" font-size="10" font-weight="700" text-anchor="middle">Treo cách ngọn 10–20 cm · Ảnh camera rõ màu, không sọc</text>
+        <path d="M 1352 682 L 1368 682" stroke="#475569" stroke-width="2"/>
 
-        <!-- LOAD 4: Grow LED 12V -->
-        <path d="M 920 588 L 948 588 L 948 704 L 996 704" stroke="#db2777" stroke-width="2.6" fill="none" marker-end="url(#arrRed)"/>
-        <rect x="996" y="664" width="356" height="80" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
-        <text x="1174" y="688" fill="#831843" font-size="13" font-weight="700" text-anchor="middle">4. ĐÈN LED QUANG HỢP 12V</text>
-        <text x="1174" y="706" fill="#9d174d" font-size="11" text-anchor="middle">G1: Tắt · G2: Tự động 14h sáng / 10h tối</text>
-        <text x="1174" y="726" fill="#be185d" font-size="10" font-weight="700" text-anchor="middle">Treo cách ngọn cây 10–15 cm (chống vống thân)</text>
-        <path d="M 1352 704 L 1368 704" stroke="#475569" stroke-width="2"/>
-
-        <!-- Flyback note box -->
-        <text x="1174" y="766" fill="#15803d" font-size="10.5" font-weight="700" text-anchor="middle">Mắc Diode 1N4007: vạch bạc hướng về +12V (tiếp điểm NO)</text>
+        <text x="1174" y="760" fill="#15803d" font-size="10.5" font-weight="700" text-anchor="middle">Mắc Diode 1N4007 (D1–D3): vạch bạc hướng về +12V (tiếp điểm NO)</text>
       </g>
     </svg>
   </div>
 
   <div class="legend">
-    <span class="leg-item"><span class="swatch" style="background:#b91c1c"></span>Nguồn +12V DC</span>
-    <span class="leg-item"><span class="swatch" style="background:#ef4444"></span>Nguồn +5.0V (LM2596)</span>
+    <span class="leg-item"><span class="swatch" style="background:#b91c1c"></span>+12V DC</span>
+    <span class="leg-item"><span class="swatch" style="background:#ef4444"></span>+5.0V (LM2596)</span>
     <span class="leg-item"><span class="swatch" style="background:#475569"></span>GND chung</span>
-    <span class="leg-item"><span class="swatch" style="background:#0284c7"></span>UART (3.3V / cầu chia áp)</span>
-    <span class="leg-item"><span class="swatch" style="background:#ea580c"></span>Servo PWM (D9)</span>
-    <span class="leg-item"><span class="swatch" style="background:#16a34a"></span>I2C / Relay 1</span>
-    <span class="leg-item"><span class="swatch" style="background:#9333ea"></span>DHT22 DATA (D2)</span>
-    <span class="leg-item"><span class="swatch" style="background:#ca8a04"></span>Analog A0 (TDS) / Nút D8</span>
+    <span class="leg-item"><span class="swatch" style="background:#0891b2"></span>DS18B20 (IO14)</span>
+    <span class="leg-item"><span class="swatch" style="background:#eab308"></span>TDS (IO1)</span>
+    <span class="leg-item"><span class="swatch" style="background:#9333ea"></span>DHT22 (IO2)</span>
+    <span class="leg-item"><span class="swatch" style="background:#16a34a"></span>OLED I2C (41/42)</span>
+    <span class="leg-item"><span class="swatch" style="background:#ea580c"></span>Servo PWM (IO21)</span>
   </div>
 
   <div class="grid-2">
     <div class="section-card">
-      <h2>Bảng phân chân Arduino Uno R3</h2>
+      <h2>Bảng phân chân ESP32-S3-WROOM-1 (N16R8) CAM</h2>
       <table>
-        <thead>
-          <tr><th>Linh kiện</th><th>Chân linh kiện</th><th>Chân Uno</th><th>Ghi chú</th></tr>
-        </thead>
+        <thead><tr><th>Linh kiện</th><th>Nguồn</th><th>Chân ESP32-S3</th><th>Ghi chú</th></tr></thead>
         <tbody>
-          <tr><td>DHT22</td><td><code>DATA</code></td><td><code>D2</code></td><td>Thêm trở kéo lên <code>10kΩ</code> lên 5V nếu cảm biến rời 4 chân</td></tr>
-          <tr><td>Cảm biến TDS analog</td><td><code>AOUT</code></td><td><code>A0</code></td><td>Bản Bầu Đất thay bằng cảm biến độ ẩm đất điện dung</td></tr>
-          <tr><td>Nút chuyển G1 / G2</td><td>1 chân nút</td><td><code>D8</code></td><td>Chân còn lại nối <code>GND</code> (dùng <code>INPUT_PULLUP</code> nội)</td></tr>
-          <tr><td>Servo SG90 / MG90S</td><td>Dây tín hiệu</td><td><code>D9</code></td><td>Nguồn 5V lấy từ LM2596 + tụ lọc <code>470–1000µF</code></td></tr>
-          <tr><td>Relay 1 (Bơm)</td><td><code>IN1</code></td><td><code>D4</code></td><td>Kích LOW · Thủy canh: Ebb &amp; Flow · Đất: Phun sương</td></tr>
-          <tr><td>Relay 2 (Tấm sưởi)</td><td><code>IN2</code></td><td><code>D5</code></td><td>Kích LOW · Bản Thủy Canh tự tắt hẳn ở G2</td></tr>
-          <tr><td>Relay 3 (Quạt hút)</td><td><code>IN3</code></td><td><code>D6</code></td><td>Kích LOW · Kèm diode <code>1N4007</code> dập xung</td></tr>
-          <tr><td>Relay 4 (Đèn LED)</td><td><code>IN4</code></td><td><code>D7</code></td><td>Kích LOW · G2 chạy chu kỳ 14h sáng / 10h tối</td></tr>
-          <tr><td>LCD 1602 I2C</td><td><code>SDA / SCL</code></td><td><code>A4 / A5</code></td><td>Địa chỉ <code>0x27</code> (hoặc <code>0x3F</code>)</td></tr>
-          <tr><td>ESP32-CAM (TX)</td><td><code>U0T (3.3V)</code></td><td><code>D10</code></td><td>Nối thẳng vào Soft-RX của Uno</td></tr>
-          <tr><td>ESP32-CAM (RX)</td><td><code>U0R (3.3V)</code></td><td><code>D11</code></td><td><strong>BẮT BUỘC</strong> qua cầu chia áp <code>1kΩ / 2kΩ</code></td></tr>
+          <tr><td>Cảm biến TDS analog</td><td><code>3.3V</code></td><td><code>GPIO 1</code> (ADC1)</td><td>15 mẫu trung vị + bù nhiệt nước từ DS18B20</td></tr>
+          <tr><td>DHT22</td><td><code>3.3V</code></td><td><code>GPIO 2</code></td><td>Trở <code>10kΩ</code> DATA–3.3V nếu cảm biến rời</td></tr>
+          <tr><td>DS18B20 chống nước</td><td><code>3.3V</code></td><td><code>GPIO 14</code></td><td>Trở <code>4.7kΩ</code> DATA–3.3V · Cảnh báo <code>&gt;26°C</code></td></tr>
+          <tr><td>Servo SG90 / MG90S</td><td><code>5.0V</code> (LM2596)</td><td><code>GPIO 21</code></td><td>LEDC Timer 1 (không xung đột camera Timer 0)</td></tr>
+          <tr><td>OLED 0.96" SSD1306</td><td><code>3.3V</code></td><td><code>GPIO 41 / 42</code></td><td><code>SDA=41</code>, <code>SCL=42</code>, địa chỉ <code>0x3C</code></td></tr>
+          <tr><td>Nút chuyển G1 / G2</td><td><code>GND</code></td><td><code>GPIO 47</code></td><td><code>INPUT_PULLUP</code>, lưu bền vào NVS</td></tr>
+          <tr><td>Relay 1 (Bơm Ebb &amp; Flow)</td><td><code>5V / 12V</code></td><td><code>GPIO 38</code></td><td>Diode <code>1N4007</code> + ống đen chống rêu</td></tr>
+          <tr><td>Relay 2 (Quạt đối lưu)</td><td><code>5V / 12V</code></td><td><code>GPIO 39</code></td><td>Thay tấm sưởi · Diode <code>1N4007</code></td></tr>
+          <tr><td>Relay 3 (Quạt hút)</td><td><code>5V / 12V</code></td><td><code>GPIO 40</code></td><td>Xả nhiệt/ẩm &amp; bảo vệ nước nóng · Diode <code>1N4007</code></td></tr>
+          <tr><td>Relay 4 (LED trắng)</td><td><code>5V / 12V</code></td><td><code>GPIO 48</code></td><td><code>5000K–6500K</code> · NTP <code>06:00–20:00</code></td></tr>
         </tbody>
       </table>
     </div>
-
     <div class="section-card">
-      <h2>5 Lưu ý an toàn bắt buộc trước khi cấp nguồn</h2>
+      <h2>5 Lưu ý an toàn bắt buộc (v2)</h2>
       <ul class="warn-list">
-        <li class="crit"><b>1. Chỉnh LM2596 đúng 5.0V bằng VOM:</b> Đo điện áp đầu ra LM2596 nằm trong <code>4.95–5.05V</code> <em>trước khi</em> nối vào Arduino, ESP32-CAM, Relay và Servo.</li>
-        <li class="crit"><b>2. Không cắm USB song song 5V ngoài:</b> Rút dây <code>5V</code> từ LM2596 ra khỏi chân <code>5V</code> Arduino trước khi cắm cáp USB nạp code.</li>
-        <li class="crit"><b>3. Rút dây UART khi nạp ESP32-CAM:</b> Tháo 2 dây <code>U0T/U0R</code> nối với Arduino trước khi cắm đế nạp Micro USB.</li>
-        <li><b>4. Cách ly điện – nước:</b> Đặt bình chứa dung dịch dinh dưỡng &amp; ống nước ở bên phải, tách xa bảng mạch Arduino, Relay, LM2596 bên trái.</li>
-        <li><b>5. Kiểm tra điện áp tấm sưởi &amp; LED:</b> Hỏi rõ shop là <code>12V DC</code> hay <code>220V AC</code>. Nếu dùng 220V AC, phải tách riêng hộp cách ly &amp; relay an toàn.</li>
+        <li class="crit"><b>1. Chỉnh LM2596 đúng 5.0V bằng VOM:</b> Đo đạt <code>4.95–5.05V</code> trước khi nối vào ESP32-S3-CAM, Relay và Servo.</li>
+        <li class="crit"><b>2. Cấp 3.3V cho cảm biến &amp; OLED:</b> Không cấp <code>5V</code> vào tín hiệu đi về GPIO của ESP32-S3 (mọi GPIO chỉ chịu <code>3.3V</code>).</li>
+        <li class="crit"><b>3. Rút nguồn 5V ngoài khi nạp USB-C:</b> Tránh xung đột nguồn với máy tính.</li>
+        <li><b>4. Cắm jumper Relay sang HIGH:</b> Đảm bảo mức kích <code>3.3V</code> đóng cắt dứt khoát không dính relay.</li>
+        <li><b>5. Chống rêu tảo &amp; cách ly điện–nước:</b> Bọc đen bình chứa, dùng ống nước đen; đặt bình bên phải cách xa mạch điện bên trái.</li>
       </ul>
     </div>
   </div>
@@ -474,21 +339,12 @@
     btn.classList.add('active');
     document.querySelectorAll('#diagram .layer').forEach(g => {
       const name = g.getAttribute('data-layer');
-      if (layer === 'all' || name === 'mcu' || name === layer) {
-        g.classList.remove('dimmed');
-      } else {
-        g.classList.add('dimmed');
-      }
+      if (layer === 'all' || name === 'mcu' || name === layer) g.classList.remove('dimmed');
+      else g.classList.add('dimmed');
     });
   }
-  function zoomSvg(factor) {
-    curZoom = Math.max(0.6, Math.min(2.4, curZoom * factor));
-    document.getElementById('diagram').style.transform = 'scale(' + curZoom.toFixed(2) + ')';
-  }
-  function resetZoom() {
-    curZoom = 1.0;
-    document.getElementById('diagram').style.transform = 'scale(1)';
-  }
+  function zoomSvg(f) { curZoom = Math.max(0.6, Math.min(2.4, curZoom * f)); document.getElementById('diagram').style.transform = 'scale(' + curZoom.toFixed(2) + ')'; }
+  function resetZoom() { curZoom = 1.0; document.getElementById('diagram').style.transform = 'scale(1)'; }
 </script>
 </body>
 </html>

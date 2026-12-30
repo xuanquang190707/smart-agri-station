@@ -1,68 +1,47 @@
-# 01. Danh sách linh kiện (BOM) & Dự toán chi phí
+# 01. Danh sách linh kiện (BOM) & Dự toán chi phí — Bản v2 (100% Thủy Canh)
 
-Tổng chi phí ước tính cho **Giai đoạn 1 — Trạm ươm mầm tự động**: **~850.000 – 1.550.000₫** (chưa tính linh kiện chống nhiễu nhỏ và vật tư thủy canh DWC khởi đầu).
+Phiên bản **v2** đã **loại bỏ Arduino Uno, tấm sưởi đáy và chế độ Bầu Đất**, hợp nhất thành **1 mạch `ESP32-S3-WROOM-1 (N16R8) CAM`** kèm **OLED 0.96" (`3.3V`)**, đầu dò nhiệt nước **`DS18B20`**, và **quạt đối lưu tán lá**.
 
-## 1. Bảng linh kiện chính (Trạm ươm mầm nền tảng)
+> File Excel chuẩn kèm công thức tự tính: [BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx](../BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx) · [bản CSV xem nhanh](../BOM_Linh_Kien_Va_Gia_Tien.csv)
 
-| Nhóm linh kiện | Tên linh kiện | SL | Giá tham khảo |
-| --- | --- | :---: | --- |
-| Điều khiển & Hiển thị | Kit Arduino Uno R3 (kèm cáp nạp) | 1 | 89.000 – 185.000₫ |
-| Điều khiển & Hiển thị | Module ESP32-CAM (AI-Thinker) + đế nạp Micro USB | 1 | 150.000 – 220.000₫ |
-| Điều khiển & Hiển thị | Màn hình LCD 1602 kèm module I2C | 1 | 40.000 – 60.000₫ |
-| Điều khiển & Hiển thị | Breadboard 400 lỗ + Dây cắm đực/cái + Trở 1kΩ, 2kΩ | 1 bộ | 35.000 – 50.000₫ |
-| Cảm biến | Cảm biến nhiệt độ & độ ẩm không khí DHT22 | 1 | 32.000 – 60.000₫ |
-| Cảm biến | Cảm biến độ ẩm đất điện dung *(dùng cho bản Bầu Đất; bản Thủy Canh đổi sang TDS — xem mục 2)* | 1 | 25.000 – 45.000₫ |
-| Cơ cấu chấp hành | Module Relay 4 kênh 5V (kích mức LOW) | 1 | 35.000 – 55.000₫ |
-| Cơ cấu chấp hành | Tấm sưởi ấm ươm mầm (Seedling Heat Mat cỡ nhỏ) | 1 | 80.000 – 150.000₫ |
-| Cơ cấu chấp hành | Đèn LED tuýp quang hợp mini (20–30 cm) | 1 | 50.000 – 120.000₫ |
-| Cơ cấu chấp hành | Bộ bơm mini 12V + ống dây *(bản Bầu Đất kèm béc phun sương; bản Thủy Canh dùng ống tưới ngấm đáy)* | 1 bộ | 85.000 – 170.000₫ |
-| Cơ cấu chấp hành | Động cơ Servo SG90/MG90S | 1 | 25.000 – 55.000₫ |
-| Cơ cấu chấp hành | Quạt hút mini 12V (4x4 hoặc 5x5 cm) | 1 | 15.000 – 30.000₫ |
-| Nguồn & Cơ khí | Adapter 12V – 3A + Mạch hạ áp LM2596 (chỉnh ra 5.0V) | 1 bộ | 70.000 – 100.000₫ |
-| Nguồn & Cơ khí | Vỏ nhà kính mica trong + Giá gỗ + 2 khay ươm 12 ô | 1 bộ | 200.000 – 350.000₫ |
+## 1. Giai đoạn 1 — Trạm ươm mầm 100% Thủy Canh (Mục 1–20)
 
-## 2. Linh kiện chuyển đổi Trạm ươm mầm sang Ươm Thủy Canh *(Khuyên dùng)*
+| Nhóm | STT | Tên linh kiện | SL | Giá tham khảo (VNĐ) | Ghi chú |
+| --- | :-: | --- | :-: | --- | --- |
+| Điều khiển | 1 | **ESP32-S3-WROOM-1 (N16R8) CAM** (OV2640 + USB-C) | 1 | 180.000 – 260.000₫ | Tránh mua bản mini XIAO (ít chân GPIO) |
+| Hiển thị | 2 | **Màn hình OLED 0.96" I2C (SSD1306, 3.3V)** | 1 | 45.000 – 65.000₫ | `GPIO 41/42`, địa chỉ `0x3C` |
+| Phụ kiện | 3 | Breadboard 400 lỗ + Dây cắm + Nút nhấn G1/G2 | 1 | 30.000 – 45.000₫ | Không còn cần trở cầu chia áp UART |
+| Cảm biến | 4 | **DHT22** (nhiệt & ẩm không khí) | 1 | 32.000 – 60.000₫ | `GPIO 2`, cấp `3.3V` |
+| Cảm biến | 5 | **Module cảm biến TDS analog** (`3.3–5.5V`) | 1 | 90.000 – 180.000₫ | `GPIO 1` (ADC1), cấp `3.3V` |
+| Cảm biến | 6 | **Đầu dò nhiệt độ nước chống nước `DS18B20`** | 1 | 25.000 – 45.000₫ | `GPIO 14` + trở `4.7kΩ`; bù nhiệt TDS & cảnh báo `>26°C` |
+| Chấp hành | 7 | **Relay 4 kênh 5V hỗ trợ kích `3.3V` (jumper `HIGH`)** | 1 | 40.000 – 60.000₫ | `GPIO 38, 39, 40, 48` |
+| Chấp hành | 8 | **Đèn LED thanh 12V DC trắng `5000K–6500K`** (20–30 cm) | 1 | 50.000 – 120.000₫ | Rõ màu cây trên camera, mát hơn LED tím |
+| Chấp hành | 9 | **Bơm chìm mini 12V + ống nước màu đen chắn sáng** | 1 | 85.000 – 170.000₫ | Bơm ly tâm không van 1 chiều để tự xả rút |
+| Chấp hành | 10 | **Động cơ Servo SG90 / MG90S** | 1 | 25.000 – 55.000₫ | `GPIO 21`, nguồn `5V` từ LM2596 |
+| Chấp hành | 11 | **Quạt hút xả nhiệt/ẩm mini 12V** (5×5 cm) | 1 | 15.000 – 30.000₫ | Relay 3 (`GPIO 40`) |
+| Chấp hành | 12 | **Quạt đối lưu nhẹ mini 12V** (4×4 hoặc 5×5 cm) | 1 | 15.000 – 30.000₫ | Relay 2 (`GPIO 39`) — thay tấm sưởi |
+| Nguồn | 13 | **Adapter 12V–3A + Mạch hạ áp LM2596** | 1 | 70.000 – 100.000₫ | Chỉnh VOM đúng `5.0V` trước khi nối mạch |
+| Cơ khí | 14 | Vỏ nhà kính mica trong + Khung/giá gỗ | 1 | 200.000 – 350.000₫ | ~300×240×245 mm, cửa mái bản lề |
+| Thủy canh | 15 | Khay ươm thủy canh 2 lớp phẳng (tối màu) | 1 | 35.000 – 70.000₫ | Chống rêu tảo dưới ánh đèn LED |
+| Thủy canh | 16 | Bình chứa dung dịch tối màu / bọc đen (1–2L) | 1 | 25.000 – 50.000₫ | Đặt bên phải, cách xa mạch điện |
+| Thủy canh | 17 | Rockwool + Đá Vermiculite *(hoặc mút xốp pH=7)* | 1 | 40.000 – 85.000₫ | Phủ Vermiculite chắn sáng mặt giá thể |
+| Bảo vệ | 18 | Diode chống dòng ngược **`1N4007`** | 4 | 4.000 – 8.000₫ | Song song ngược cực bơm & 2 quạt 12V |
+| Bảo vệ | 19 | Tụ hóa lọc nguồn **`470µF–1000µF` (16V)** | 2 | 6.000 – 12.000₫ | Sát chân `5V/GND` ESP32-S3 & Servo |
+| Bảo vệ | 20 | Trở kéo lên `4.7kΩ` (`DS18B20`) + `10kΩ` (`DHT22` rời) | 4 | 4.000 – 8.000₫ | Kéo lên nguồn `3.3V` |
 
-Nếu triển khai chế độ **Ươm Thủy Canh (Ebb & Flow + TDS)** theo [06-roadmap-stage2-hydroponics.md](06-roadmap-stage2-hydroponics.md), thay thế/bổ sung các mục sau:
+**Tổng Giai đoạn 1 (v2):** **~1.016.000 – 1.803.000₫**
 
-| Hạng mục | Thay thế cho | Ghi chú |
-| --- | --- | --- |
-| **Khay ươm thủy canh 2 lớp phẳng** (khay có rãnh thoát + khay hứng dưới) | Khay bầu đất 12 ô | Cho phép nước ngấm đáy rồi rút ngược về bình chứa |
-| **Bông khoáng Rockwool** (đục sẵn lỗ) + **đá Vermiculite** *(hoặc mút xốp ươm hạt pH=7)* | Giá thể đất | Rockwool cần ngâm nước `pH 5.5–6.0` trước khi gieo |
-| **Module cảm biến TDS analog** *(chân tín hiệu → `A0`)* | Cảm biến độ ẩm đất | Thả đầu dò vào bình chứa dinh dưỡng để đọc nồng độ PPM |
-| **Bình chứa dung dịch nhỏ + ống dẫn nước tưới ngấm đáy** | Béc phun sương trên cao | Đặt ở **bên phải**, tách xa hoàn toàn bảng mạch Arduino bên trái |
+## 2. Giai đoạn 2A — Thùng Thủy canh DWC khởi đầu (Mục 21–27)
 
-## 3. Bảng vật tư Hệ thống Thủy canh DWC khởi đầu (Giai đoạn 2A)
+| STT | Tên vật tư | SL | Giá tham khảo (VNĐ) | Ghi chú |
+| :-: | --- | :-: | --- | --- |
+| 21 | Thùng xốp / nhựa tối màu có nắp (20–30L, sâu 20–30 cm) | 1 | 50.000 – 120.000₫ | Bọc đen/giấy bạc nếu thùng sáng màu |
+| 22 | Rọ nhựa thủy canh `65×65 mm` | 12 | 18.000 – 36.000₫ | Tâm lỗ cách nhau 15–20 cm |
+| 23 | Máy sủi oxy bể cá + dây hơi + đá sủi | 1 | 55.000 – 110.000₫ | Chạy liên tục 24/7 trong thùng DWC |
+| 24 | Dinh dưỡng **Part A + Part B** (rau ăn lá) | 1 cặp | 70.000 – 140.000₫ | **Không trộn trực tiếp đậm đặc** |
+| 25 | Bút đo TDS cầm tay | 1 | 60.000 – 150.000₫ | Đo nước thùng & hiệu chuẩn TDS ESP32-S3 |
+| 26 | Giấy quỳ / test pH + chai `pH Down` | 1 | 45.000 – 110.000₫ | Giữ chuẩn `pH 5.5–6.5` |
+| 27 | Hạt giống rau ăn lá | 3 gói | 30.000 – 60.000₫ | Xà lách, cải xanh, cải ngọt, rau muống |
 
-*(Dùng để nuôi tiếp 6–12 cây xà lách / cải sau khi cây con đạt 2–3 lá thật trong trạm ươm.)*
-
-| Nhóm vật tư | Tên vật tư | Ghi chú |
-| --- | --- | --- |
-| Thùng chứa & cấp oxy | Thùng xốp / nhựa tối màu có nắp (20–30L, sâu 20–30 cm) | Nếu sáng màu cần bọc giấy bạc hoặc dán băng dính đen chặn nắng |
-| Thùng chứa & cấp oxy | Rọ nhựa thủy canh cỡ `65×65 mm` | Số lượng 6–12 rọ tùy kích thước nắp thùng |
-| Thùng chứa & cấp oxy | Máy sủi oxy bể cá + dây hơi + đá sủi | Chạy liên tục 24/7 *(nếu làm giàn hồi lưu thì đổi sang bơm chìm + Timer)* |
-| Ươm hạt giống | Hạt giống dễ trồng (xà lách, cải xanh, cải ngọt, rau muống) | |
-| Ươm hạt giống | Mút xốp ươm hạt (`pH = 7`) hoặc bông khoáng Rockwool + đá Vermiculite | Mút xốp dùng ngay; Rockwool cần ngâm `pH ≈ 5.5–6.0` |
-| Dinh dưỡng & đo kiểm | Cặp dinh dưỡng thủy canh pha sẵn **Part A + Part B** (rau ăn lá) | **Không đổ trực tiếp A và B đậm đặc vào nhau** |
-| Dinh dưỡng & đo kiểm | Bút đo TDS *(hoặc bút gộp pH/EC/TDS)* | Kiểm tra PPM dung dịch & hiệu chuẩn module TDS Arduino |
-| Dinh dưỡng & đo kiểm | Giấy quỳ / dung dịch test pH *(hoặc bút pH)* | Giữ chuẩn `pH 5.5–6.5` cho rau ăn lá |
-| Dinh dưỡng & đo kiểm | Chai **`pH Down`** | Hạ pH khi nước quá kiềm |
-
-## 4. Linh kiện bổ sung khuyến nghị (chống nhiễu & an toàn)
-
-Chi phí chỉ khoảng ~20.000 – 50.000₫ nhưng giúp hệ thống chạy ổn định, tránh treo Arduino hoặc reset ESP32-CAM:
-
-| Linh kiện | SL | Mục đích | Vị trí lắp |
-| --- | :---: | --- | --- |
-| Diode `1N4007` (chống dòng ngược / flyback) | 2 | Dập xung điện cảm khi ngắt bơm và quạt, tránh treo Arduino / cháy tiếp điểm relay | Mắc song song **ngược cực** sát 2 cực của bơm 12V và quạt hút 12V (vạch trắng hướng về `+12V`) |
-| Tụ hóa lọc nguồn `470µF–1000µF` (10V hoặc 16V) | 2 | Chống sụt áp đột ngột (brownout) khi ESP32-CAM phát Wi-Fi / bật Flash hoặc khi Servo quay | 1 tụ sát chân `5V`/`GND` của ESP32-CAM, 1 tụ sát chân `5V`/`GND` của Servo |
-| Điện trở `10kΩ` | 1 | Kéo lên (pull-up) đường dữ liệu DHT22 | Nối giữa `DATA` và `VCC` của DHT22 *(chỉ cần nếu mua cảm biến rời 4 chân không kèm mạch)* |
-| Đầu dò nhiệt độ chống nước `DS18B20` *(tùy chọn nâng cấp)* | 1 | Đo trực tiếp nhiệt độ giá thể hoặc nhiệt độ nước bình chứa | Cắm vào bầu giá thể / bình chứa dinh dưỡng |
-
-> [!CAUTION]
-> **Cảnh báo mua hàng rất quan trọng — Kiểm tra điện áp Tấm sưởi & Đèn LED:**
-> Rất nhiều **tấm sưởi ươm mầm (Seedling Heat Mat)** và **đèn LED quang hợp** bán tại Việt Nam dùng điện **220V AC** hoặc **5V USB**, **không phải 12V DC**.
-> - Trước khi đặt mua, hãy hỏi rõ shop điện áp hoạt động.
-> - **Khuyên dùng:** Chọn toàn bộ tải **12V DC** (bơm, quạt, tấm sưởi, đèn LED) để đi chung adapter 12V–3A an toàn và gọn dây.
-> - Nếu bắt buộc dùng thiết bị **220V AC**, phải tách riêng module relay cách ly quang, bọc kín hộp nhựa chống ẩm, dùng dây điện đạt chuẩn và **tuyệt đối không để chung bo mạch 5V/12V gần khu vực nước/sương**.
-> - Đồng thời kiểm tra **tổng dòng tiêu thụ**: nếu tất cả tải 12V + mạch hạ áp 5V hoạt động cùng lúc vượt quá 2.5A, hãy nâng adapter lên **12V – 5A**.
+**Tổng Giai đoạn 2A:** **~328.000 – 726.000₫**  
+**Tổng cộng trọn bộ (v2):** **~1.344.000 – 2.529.000₫**
