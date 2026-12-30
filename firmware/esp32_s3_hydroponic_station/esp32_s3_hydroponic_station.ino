@@ -1,14 +1,11 @@
 // ============================================================================
-// TRẠM ƯƠM MẦM 100% THỦY CANH TỰ ĐỘNG — PHIÊN BẢN v2.1 (ESP32-S3-CAM)
-// Phần cứng: ESP32-S3-WROOM-1 (N16R8) CAM + OLED 0.96" SSD1306 (3.3V) +
-//            DHT22 + TDS analog + DS18B20 chống nước + Servo SG90 + 4 Relay
-// Cải tiến v2.1:
-//   - Tưới mưa mịn từ trên + thoát ráo 100% (chống úng/thối mầm, ươm 10-14 ngày
-//     rồi cắm lên Tháp thủy canh / DWC).
-//   - Tự chạy quạt đối lưu sau mỗi nhịp tưới ở G2 để khô tán lá, ngừa nấm.
-//   - Mục CÀI ĐẶT ngay trên Web điện thoại (lưu bền NVS, không cần nạp lại code).
-//   - Tích hợp TELEGRAM BOT (tùy chọn trong secrets.h): xem ảnh camera /photo,
-//     nhận cảnh báo chủ động & điều khiển từ xa qua 4G/5G.
+// TRẠM ƯƠM MẦM 100% THỦY CANH TỰ ĐỘNG — PHIÊN BẢN v2.2 (ESP32-S3-CAM)
+// Hệ thống TƯỚI KÉP: THỦY TRIỀU (Ebb & Flow) + TƯỚI MƯA NHẸ (Top Micro-Rain)
+//   - Relay 1 (GPIO 38): Bơm 1 — Thủy triều dâng đáy & xả cạn 100% (12V).
+//   - Relay 5 (GPIO  3): Bơm 2 — Tưới mưa nhẹ từ trên (12V, béc thấp dưới cam).
+//   - Khóa chéo phần mềm: 2 bơm KHÔNG BAO GIỜ chạy cùng lúc (an toàn nguồn 3A).
+//   - Chọn chế độ tưới riêng cho G1/G2 (0=Tắt | 1=Mưa | 2=Thủy triều) ngay trên
+//     Web điện thoại (lưu bền NVS) hoặc Telegram Bot qua 4G/5G.
 // ============================================================================
 
 #include "esp_camera.h"
@@ -54,11 +51,12 @@
 #define I2C_SCL_PIN       42   // OLED SSD1306 SCL (3.3V)
 #define MODE_BTN_PIN      47   // Nút nhấn chuyển G1/G2 (INPUT_PULLUP <-> GND)
 
-// 4 kênh Relay (cắm jumper sang HIGH để tương thích chuẩn mức logic 3.3V)
-#define RELAY_PUMP_PIN    38   // Relay 1: Bơm tưới mưa nhẹ 12V (khay thoát ráo 100%)
-#define RELAY_CIRC_PIN    39   // Relay 2: Quạt đối lưu nhẹ thổi tán lá 12V
+// 5 kênh Relay (4 kênh + 1 kênh rời, cắm jumper HIGH cho logic 3.3V)
+#define RELAY_EBB_PIN     38   // Relay 1: Bơm 1 — Thủy triều (Ebb & Flow) 12V
+#define RELAY_CIRC_PIN    39   // Relay 2: Quạt đối lưu nhẹ tán lá 12V
 #define RELAY_FAN_PIN     40   // Relay 3: Quạt hút xả nhiệt/ẩm 12V
 #define RELAY_LED_PIN     48   // Relay 4: Đèn LED thanh trắng 5000K-6500K 12V
+#define RELAY_RAIN_PIN     3   // Relay 5 (module 1 kênh): Bơm 2 — Tưới mưa nhẹ 12V
 
 const bool RELAY_ACTIVE_HIGH = true; // Đổi sang false nếu dùng relay kích LOW
 const uint8_t RELAY_ON  = RELAY_ACTIVE_HIGH ? HIGH : LOW;
@@ -74,7 +72,8 @@ const unsigned long LED_FALLBACK_ON_MS      = 14UL * 3600UL * 1000UL;
 const unsigned long LED_FALLBACK_OFF_MS     = 10UL * 3600UL * 1000UL;
 const unsigned long CIRC_ON_MS              = 15UL * 60UL * 1000UL;
 const unsigned long CIRC_OFF_MS             = 15UL * 60UL * 1000UL;
-const unsigned long PUMP_MANUAL_MAX_MS      = 60000UL;  // Ngắt cứng tối đa 60 giây (tưới mưa)
+const unsigned long RAIN_MANUAL_MAX_MS      = 45000UL;   // Ngắt cứng bơm mưa 45 giây
+const unsigned long EBB_MANUAL_MAX_MS       = 150000UL;  // Ngắt cứng bơm thủy triều 150 giây
 const unsigned long SENSOR_INTERVAL_MS      = 2000UL;
 const unsigned long SERVO_IDLE_MS           = 700UL;
 const unsigned long BTN_DEBOUNCE_MS         = 50UL;
@@ -93,6 +92,7 @@ const uint32_t       SERVO_FREQ_HZ = 50;
 const uint32_t       SERVO_MAX_DUTY = (1UL << 14); // 14-bit = 16384
 
 // --- CẤU HÌNH ĐỘNG (CHỈNH TỪ ĐIỆN THOẠI & LƯU VÀO NVS) ---
+// Chế độ tưới: 0 = Tắt tự động | 1 = Tưới mưa nhẹ (Top Rain) | 2 = Thủy triều (Ebb & Flow)
 struct StationConfig {
   float airTempHigh;     // °C - bật quạt hút + mở mái 70°
   float airTempLow;      // °C - đóng mái khi <= ngưỡng này
@@ -103,11 +103,13 @@ struct StationConfig {
   float waterTempWarn;   // °C - cảnh báo nước nóng
   int   ledStartHour;    // 0..23
   int   ledEndHour;      // 1..24
-  int   g1RainSec;       // 0..45 (0 = tắt tưới tự động ở G1)
-  int   g1RainHours;     // 1..72
-  int   g2RainSec;       // 0..60
-  int   g2RainHours;     // 1..48
-  int   postRainCircMin; // 0..30 phút quạt đối lưu làm ráo lá sau khi tưới G2
+  int   g1WaterMode;     // 0=Tắt | 1=Tưới mưa | 2=Thủy triều
+  int   g2WaterMode;     // 0=Tắt | 1=Tưới mưa | 2=Thủy triều
+  int   rainSec;         // 1..45 giây tưới mưa mỗi nhịp
+  int   rainHours;       // 1..72 giờ lặp lại tưới mưa
+  int   ebbSec;          // 15..150 giây dâng nước thủy triều rồi xả
+  int   ebbHours;        // 1..72 giờ lặp lại thủy triều
+  int   postRainCircMin; // 0..30 phút quạt đối lưu làm ráo lá sau tưới mưa G2
   float tdsKFactor;      // 0.20..3.00 hệ số hiệu chuẩn TDS
   bool  tgAlerts;        // bật/tắt cảnh báo chủ động qua Telegram
 };
@@ -131,12 +133,12 @@ bool wifiServicesStarted = false;
 
 int stage = 1;           // 1 = Ủ hạt (G1, ngày 1-3), 2 = Cây con (G2, ngày 4-14)
 bool autoMode = true;    // true = Tự động, false = Thủ công
-bool pumpState = false, circState = false, fanState = false, ledState = false;
+bool ebbState = false, rainState = false, circState = false, fanState = false, ledState = false;
 bool waterHot = false;
 
-bool rainPulseActive = false;
-unsigned long rainPulseEndAt = 0;
-unsigned long lastRainCycleStart = 0;
+int waterPulseMode = 0;  // 0 = không chạy nhịp tự động | 1 = Mưa | 2 = Thủy triều
+unsigned long waterPulseEndAt = 0;
+unsigned long lastWaterCycleStart = 0;
 unsigned long pumpStartTime = 0;
 unsigned long postRainCircUntil = 0;
 
@@ -166,14 +168,14 @@ unsigned long lastAirAlertAt = 0;
 unsigned long lastDhtAlertAt = 0;
 unsigned long dhtFailSince = 0;
 
-// --- GIAO DIỆN WEB (DARK-EMERALD, TỐI ƯU ĐIỆN THOẠI + BẢNG CÀI ĐẶT NVS) ---
+// --- GIAO DIỆN WEB (DARK-EMERALD, TỐI ƯU ĐIỆN THOẠI + TƯỚI KÉP + CÀI ĐẶT NVS) ---
 const char INDEX_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trạm Ươm Thủy Canh v2.1</title>
+<title>Trạm Ươm Thủy Canh v2.2</title>
 <style>
   body { font-family: system-ui, Arial, sans-serif; background:#0f1512; color:#eef6f1; margin:0; padding:12px; text-align:center; }
   h2 { color:#34d399; margin:6px 0 4px; font-size:19px; }
@@ -187,15 +189,16 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   .lbl { font-size:11.5px; color:#93a89d; margin-top:3px; }
   .alert { max-width:480px; margin:0 auto 10px; padding:8px 10px; border-radius:8px; background:#451a1a; border:1px solid #dc2626; color:#fecaca; font-size:12.5px; font-weight:600; display:none; }
   .btns { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; max-width:480px; margin:0 auto; }
-  button { padding:11px 8px; border:1px solid #2c3f35; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; background:#1f2e27; color:#fff; }
+  button { padding:11px 8px; border:1px solid #2c3f35; border-radius:10px; font-size:12.8px; font-weight:700; cursor:pointer; background:#1f2e27; color:#fff; }
   button.on { background:#059669; border-color:#34d399; }
-  button.rain { background:#0369a1; border-color:#38bdf8; grid-column:span 2; }
+  button.ebb { background:#0f766e; border-color:#2dd4bf; }
+  button.rain { background:#0369a1; border-color:#38bdf8; }
   button.warn { background:#b45309; border-color:#fbbf24; }
   details { max-width:480px; margin:12px auto 0; background:#16211c; border:1px solid #2c3f35; border-radius:10px; text-align:left; }
   summary { padding:10px 12px; font-weight:700; color:#34d399; cursor:pointer; font-size:13.5px; }
   .cfg { padding:0 12px 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; }
   .cfg label { display:flex; flex-direction:column; gap:3px; color:#b7cbc0; }
-  .cfg input[type=number] { width:100%; box-sizing:border-box; padding:7px 8px; border-radius:7px; border:1px solid #355043; background:#0f1713; color:#eef6f1; font-size:13px; }
+  .cfg input[type=number], .cfg select { width:100%; box-sizing:border-box; padding:7px 8px; border-radius:7px; border:1px solid #355043; background:#0f1713; color:#eef6f1; font-size:12.8px; }
   .cfg-chk { grid-column:span 2; display:flex; align-items:center; gap:8px; color:#d5e5dc; margin-top:2px; }
   .cfg-btns { grid-column:span 2; display:grid; grid-template-columns:2fr 1fr; gap:8px; margin-top:4px; }
   #cfgMsg { grid-column:span 2; font-size:12px; color:#34d399; min-height:16px; text-align:center; }
@@ -203,8 +206,8 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 </style>
 </head>
 <body>
-  <h2>🌱 TRẠM ƯƠM THỦY CANH v2.1</h2>
-  <div class="sub">ESP32-S3-CAM · Tưới mưa ráo nước · <span id="clock">--:--</span> · <span id="ipTxt">--</span></div>
+  <h2>🌱 TRẠM ƯƠM THỦY CANH v2.2</h2>
+  <div class="sub">Thủy triều + Tưới mưa · <span id="clock">--:--</span> · <span id="ipTxt">--</span></div>
   <div class="cam-box"><img id="cam" alt="Ảnh buồng ươm"></div>
   <div class="alert" id="waterAlert">⚠ Cảnh báo: Nhiệt độ nước vượt ngưỡng — nguy cơ tụt oxy &amp; thối rễ!</div>
 
@@ -216,29 +219,45 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   </div>
 
   <div class="btns">
-    <button class="rain" onclick="sendCmd('RAIN_NOW')">🌧 Tưới mưa ngay 1 nhịp</button>
+    <button class="ebb"  onclick="sendCmd('EBB_NOW')">🌊 Thủy triều ngay</button>
+    <button class="rain" onclick="sendCmd('RAIN_NOW')">🌧 Tưới mưa ngay</button>
     <button id="btnStage" onclick="sendCmd('STAGE')">Giai đoạn: G1</button>
     <button id="btnMode"  onclick="sendCmd('MODE')">Chế độ: TỰ ĐỘNG</button>
-    <button id="btnPump"  onclick="sendCmd('PUMP')">Bơm tưới mưa: TẮT</button>
+    <button id="btnEbb"   onclick="sendCmd('EBB')">Bơm thủy triều: TẮT</button>
+    <button id="btnRain"  onclick="sendCmd('RAIN')">Bơm tưới mưa: TẮT</button>
     <button id="btnCirc"  onclick="sendCmd('CIRC')">Quạt đối lưu: TẮT</button>
     <button id="btnFan"   onclick="sendCmd('FAN')">Quạt hút &amp; Mái: TẮT</button>
-    <button id="btnLed"   onclick="sendCmd('LED')">Đèn trắng: TẮT</button>
+    <button id="btnLed"   onclick="sendCmd('LED')" style="grid-column:span 2;">Đèn trắng: TẮT</button>
   </div>
 
   <details>
-    <summary>⚙ Cài đặt tham số (lưu vào ESP32-S3)</summary>
+    <summary>⚙ Cài đặt tưới kép &amp; ngưỡng (lưu vào ESP32-S3)</summary>
     <div class="cfg">
+      <label>Chế độ tưới G1
+        <select id="g1Mode">
+          <option value="0">Tắt tự động</option>
+          <option value="1">Tưới mưa nhẹ</option>
+          <option value="2">Thủy triều (Ebb)</option>
+        </select>
+      </label>
+      <label>Chế độ tưới G2
+        <select id="g2Mode">
+          <option value="0">Tắt tự động</option>
+          <option value="1">Tưới mưa nhẹ</option>
+          <option value="2">Thủy triều (Ebb)</option>
+        </select>
+      </label>
+      <label>Thủy triều (giây)<input id="ebbSec" type="number" step="5" min="15" max="150"></label>
+      <label>Lặp thủy triều (giờ)<input id="ebbHr" type="number" step="1" min="1" max="72"></label>
+      <label>Tưới mưa (giây)<input id="rainSec" type="number" step="1" min="1" max="45"></label>
+      <label>Lặp tưới mưa (giờ)<input id="rainHr" type="number" step="1" min="1" max="72"></label>
       <label>Mở mái / Quạt (&deg;C)<input id="airHigh" type="number" step="0.5" min="18" max="40"></label>
       <label>Đóng mái (&deg;C)<input id="airLow" type="number" step="0.5" min="16" max="38"></label>
-      <label>Cảnh báo nước nóng (&deg;C)<input id="watWarn" type="number" step="0.5" min="20" max="35"></label>
-      <label>Hệ số hiệu chuẩn TDS<input id="tdsK" type="number" step="0.01" min="0.2" max="3.0"></label>
+      <label>Cảnh báo nước (&deg;C)<input id="watWarn" type="number" step="0.5" min="20" max="35"></label>
+      <label>Hệ số TDS (tdsK)<input id="tdsK" type="number" step="0.01" min="0.2" max="3.0"></label>
       <label>Giờ bật đèn (0-23)<input id="ledOn" type="number" step="1" min="0" max="23"></label>
       <label>Giờ tắt đèn (1-24)<input id="ledOff" type="number" step="1" min="1" max="24"></label>
-      <label>G1 tưới mưa (giây, 0=tắt)<input id="g1Sec" type="number" step="1" min="0" max="45"></label>
-      <label>G1 lặp lại (giờ)<input id="g1Hr" type="number" step="1" min="1" max="72"></label>
-      <label>G2 tưới mưa (giây)<input id="g2Sec" type="number" step="1" min="0" max="60"></label>
-      <label>G2 lặp lại (giờ)<input id="g2Hr" type="number" step="1" min="1" max="48"></label>
-      <label style="grid-column:span 2;">Quạt ráo lá sau tưới G2 (phút)<input id="dryMin" type="number" step="1" min="0" max="30"></label>
+      <label style="grid-column:span 2;">Quạt ráo lá sau tưới mưa G2 (phút)<input id="dryMin" type="number" step="1" min="0" max="30"></label>
       <div class="cfg-chk"><input id="tgAlert" type="checkbox"><label for="tgAlert" style="display:inline;margin:0;">Gửi cảnh báo nóng / lỗi cảm biến qua Telegram</label></div>
       <div class="cfg-btns">
         <button class="on" onclick="saveCfg()">💾 Lưu cài đặt</button>
@@ -248,12 +267,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     </div>
   </details>
 
-  <div class="foot">Thủ công: Bơm tưới mưa tự ngắt an toàn tối đa 60 giây · Telegram: <span id="tgTxt">tắt</span></div>
+  <div class="foot">Khóa chéo: 2 bơm không chạy cùng lúc · Telegram: <span id="tgTxt">tắt</span></div>
 
 <script>
   const camImg = document.getElementById('cam');
   let camTimer = null;
   let cfgLoaded = false;
+  const MODE_NAMES = ['Tắt', 'Mưa', 'Triều'];
 
   function scheduleCam() {
     if (camTimer) clearTimeout(camTimer);
@@ -272,16 +292,18 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
   function fillCfg(c) {
     if (!c) return;
+    document.getElementById('g1Mode').value = String(c.g1Mode);
+    document.getElementById('g2Mode').value = String(c.g2Mode);
+    document.getElementById('ebbSec').value = c.ebbSec;
+    document.getElementById('ebbHr').value = c.ebbHr;
+    document.getElementById('rainSec').value = c.rainSec;
+    document.getElementById('rainHr').value = c.rainHr;
     document.getElementById('airHigh').value = c.airHigh;
     document.getElementById('airLow').value = c.airLow;
     document.getElementById('watWarn').value = c.watWarn;
     document.getElementById('tdsK').value = c.tdsK;
     document.getElementById('ledOn').value = c.ledOn;
     document.getElementById('ledOff').value = c.ledOff;
-    document.getElementById('g1Sec').value = c.g1Sec;
-    document.getElementById('g1Hr').value = c.g1Hr;
-    document.getElementById('g2Sec').value = c.g2Sec;
-    document.getElementById('g2Hr').value = c.g2Hr;
     document.getElementById('dryMin').value = c.dryMin;
     document.getElementById('tgAlert').checked = !!c.tgAlert;
   }
@@ -298,15 +320,17 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     document.getElementById('tds').innerText = d.tds + ' ppm';
     document.getElementById('waterAlert').style.display = d.waterHot ? 'block' : 'none';
 
-    document.getElementById('btnStage').innerText = 'Giai đoạn: ' + (d.stage === 1 ? 'G1 (Ủ hạt)' : 'G2 (Cây con)');
+    const mIdx = (d.cfg ? (d.stage === 1 ? d.cfg.g1Mode : d.cfg.g2Mode) : 0);
+    document.getElementById('btnStage').innerText = 'G' + d.stage + ' (' + (MODE_NAMES[mIdx] || '') + ')';
     const bMode = document.getElementById('btnMode');
     bMode.innerText = 'Chế độ: ' + (d.auto ? 'TỰ ĐỘNG' : 'THỦ CÔNG');
     bMode.className = d.auto ? 'on' : 'warn';
 
-    setBtn('btnPump', 'Bơm tưới mưa', d.pump, d.auto);
-    setBtn('btnCirc', 'Quạt đối lưu', d.circ, d.auto);
+    setBtn('btnEbb',  'Bơm thủy triều', d.ebb, d.auto);
+    setBtn('btnRain', 'Bơm tưới mưa',   d.rain, d.auto);
+    setBtn('btnCirc', 'Quạt đối lưu',   d.circ, d.auto);
     setBtn('btnFan',  'Quạt hút & Mái', d.fan, d.auto);
-    setBtn('btnLed',  'Đèn trắng', d.led, d.auto);
+    setBtn('btnLed',  'Đèn trắng',      d.led, d.auto);
 
     if (!cfgLoaded && d.cfg) {
       fillCfg(d.cfg);
@@ -328,16 +352,18 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   }
   function saveCfg() {
     const q = new URLSearchParams({
+      g1Mode:  document.getElementById('g1Mode').value,
+      g2Mode:  document.getElementById('g2Mode').value,
+      ebbSec:  document.getElementById('ebbSec').value,
+      ebbHr:   document.getElementById('ebbHr').value,
+      rainSec: document.getElementById('rainSec').value,
+      rainHr:  document.getElementById('rainHr').value,
       airHigh: document.getElementById('airHigh').value,
       airLow:  document.getElementById('airLow').value,
       watWarn: document.getElementById('watWarn').value,
       tdsK:    document.getElementById('tdsK').value,
       ledOn:   document.getElementById('ledOn').value,
       ledOff:  document.getElementById('ledOff').value,
-      g1Sec:   document.getElementById('g1Sec').value,
-      g1Hr:    document.getElementById('g1Hr').value,
-      g2Sec:   document.getElementById('g2Sec').value,
-      g2Hr:    document.getElementById('g2Hr').value,
       dryMin:  document.getElementById('dryMin').value,
       tgAlert: document.getElementById('tgAlert').checked ? '1' : '0'
     });
@@ -373,11 +399,13 @@ void setDefaultConfig() {
   cfg.waterTempWarn   = 26.0f;
   cfg.ledStartHour    = 6;
   cfg.ledEndHour      = 20;
-  cfg.g1RainSec       = 8;    // G1: mưa nhẹ 8s mỗi 12h (hoặc đặt 0 để tắt tự động)
-  cfg.g1RainHours     = 12;
-  cfg.g2RainSec       = 15;   // G2: mưa 15s mỗi 8h (thấm ẩm rồi thoát ráo 100%)
-  cfg.g2RainHours     = 8;
-  cfg.postRainCircMin = 5;    // Quạt đối lưu chạy 5 phút làm ráo lá sau tưới G2
+  cfg.g1WaterMode     = 1;     // G1 mặc định: Tưới mưa nhẹ giữ ẩm mặt hạt
+  cfg.g2WaterMode     = 2;     // G2 mặc định: Thủy triều (Ebb & Flow) kéo rễ dài cắm tháp
+  cfg.rainSec         = 10;    // Tưới mưa 10 giây
+  cfg.rainHours       = 12;    // Mỗi 12 giờ
+  cfg.ebbSec          = 75;    // Thủy triều dâng 75 giây rồi xả cạn 100%
+  cfg.ebbHours        = 12;    // Mỗi 12 giờ
+  cfg.postRainCircMin = 5;     // Quạt đối lưu ráo lá 5 phút sau tưới mưa G2
   cfg.tdsKFactor      = 1.00f;
   cfg.tgAlerts        = true;
 }
@@ -393,10 +421,12 @@ void clampConfig() {
   cfg.ledStartHour    = constrain(cfg.ledStartHour, 0, 23);
   cfg.ledEndHour      = constrain(cfg.ledEndHour, 1, 24);
   if (cfg.ledEndHour <= cfg.ledStartHour) cfg.ledEndHour = min(24, cfg.ledStartHour + 1);
-  cfg.g1RainSec       = constrain(cfg.g1RainSec, 0, 45);
-  cfg.g1RainHours     = constrain(cfg.g1RainHours, 1, 72);
-  cfg.g2RainSec       = constrain(cfg.g2RainSec, 0, 60);
-  cfg.g2RainHours     = constrain(cfg.g2RainHours, 1, 48);
+  cfg.g1WaterMode     = constrain(cfg.g1WaterMode, 0, 2);
+  cfg.g2WaterMode     = constrain(cfg.g2WaterMode, 0, 2);
+  cfg.rainSec         = constrain(cfg.rainSec, 1, 45);
+  cfg.rainHours       = constrain(cfg.rainHours, 1, 72);
+  cfg.ebbSec          = constrain(cfg.ebbSec, 15, 150);
+  cfg.ebbHours        = constrain(cfg.ebbHours, 1, 72);
   cfg.postRainCircMin = constrain(cfg.postRainCircMin, 0, 30);
   cfg.tdsKFactor      = constrain(cfg.tdsKFactor, 0.20f, 3.00f);
 }
@@ -412,10 +442,12 @@ void loadConfig() {
   cfg.waterTempWarn   = prefs.getFloat("wWarn", cfg.waterTempWarn);
   cfg.ledStartHour    = prefs.getInt("ledOn", cfg.ledStartHour);
   cfg.ledEndHour      = prefs.getInt("ledOff", cfg.ledEndHour);
-  cfg.g1RainSec       = prefs.getInt("g1Sec", cfg.g1RainSec);
-  cfg.g1RainHours     = prefs.getInt("g1Hr", cfg.g1RainHours);
-  cfg.g2RainSec       = prefs.getInt("g2Sec", cfg.g2RainSec);
-  cfg.g2RainHours     = prefs.getInt("g2Hr", cfg.g2RainHours);
+  cfg.g1WaterMode     = prefs.getInt("g1WMod", cfg.g1WaterMode);
+  cfg.g2WaterMode     = prefs.getInt("g2WMod", cfg.g2WaterMode);
+  cfg.rainSec         = prefs.getInt("rSec", cfg.rainSec);
+  cfg.rainHours       = prefs.getInt("rHr", cfg.rainHours);
+  cfg.ebbSec          = prefs.getInt("eSec", cfg.ebbSec);
+  cfg.ebbHours        = prefs.getInt("eHr", cfg.ebbHours);
   cfg.postRainCircMin = prefs.getInt("dryMin", cfg.postRainCircMin);
   cfg.tdsKFactor      = prefs.getFloat("tdsK", cfg.tdsKFactor);
   cfg.tgAlerts        = prefs.getBool("tgAlr", cfg.tgAlerts);
@@ -433,10 +465,12 @@ void saveConfig() {
   prefs.putFloat("wWarn", cfg.waterTempWarn);
   prefs.putInt("ledOn", cfg.ledStartHour);
   prefs.putInt("ledOff", cfg.ledEndHour);
-  prefs.putInt("g1Sec", cfg.g1RainSec);
-  prefs.putInt("g1Hr", cfg.g1RainHours);
-  prefs.putInt("g2Sec", cfg.g2RainSec);
-  prefs.putInt("g2Hr", cfg.g2RainHours);
+  prefs.putInt("g1WMod", cfg.g1WaterMode);
+  prefs.putInt("g2WMod", cfg.g2WaterMode);
+  prefs.putInt("rSec", cfg.rainSec);
+  prefs.putInt("rHr", cfg.rainHours);
+  prefs.putInt("eSec", cfg.ebbSec);
+  prefs.putInt("eHr", cfg.ebbHours);
   prefs.putInt("dryMin", cfg.postRainCircMin);
   prefs.putFloat("tdsK", cfg.tdsKFactor);
   prefs.putBool("tgAlr", cfg.tgAlerts);
@@ -444,6 +478,47 @@ void saveConfig() {
 
 void saveStage() {
   prefs.putUChar("stage", (uint8_t)stage);
+}
+
+const char *waterModeName(int m) {
+  if (m == 1) return "Tuoi mua";
+  if (m == 2) return "Thuy trieu";
+  return "Tat";
+}
+
+// --- KHÓA CHÉO AN TOÀN 2 BƠM (KHÔNG BAO GIỜ CHẠY CÙNG LÚC) ---
+void setWaterPump(bool wantEbb, bool wantRain) {
+  if (wantEbb && wantRain) wantRain = false;
+  ebbState  = wantEbb;
+  rainState = wantRain;
+}
+
+void applyOutputs() {
+  digitalWrite(RELAY_EBB_PIN,  ebbState  ? RELAY_ON : RELAY_OFF);
+  digitalWrite(RELAY_RAIN_PIN, rainState ? RELAY_ON : RELAY_OFF);
+  digitalWrite(RELAY_CIRC_PIN, circState ? RELAY_ON : RELAY_OFF);
+  digitalWrite(RELAY_FAN_PIN,  fanState  ? RELAY_ON : RELAY_OFF);
+  digitalWrite(RELAY_LED_PIN,  ledState  ? RELAY_ON : RELAY_OFF);
+}
+
+void triggerWaterPulse(unsigned long now, int mode, int seconds) {
+  if (mode == 1) {
+    int sec = constrain(seconds, 1, (int)(RAIN_MANUAL_MAX_MS / 1000UL));
+    setWaterPump(false, true);
+    waterPulseMode = 1;
+    pumpStartTime = now;
+    waterPulseEndAt = now + (unsigned long)sec * 1000UL;
+    lastWaterCycleStart = now;
+    applyOutputs();
+  } else if (mode == 2) {
+    int sec = constrain(seconds, 1, (int)(EBB_MANUAL_MAX_MS / 1000UL));
+    setWaterPump(true, false);
+    waterPulseMode = 2;
+    pumpStartTime = now;
+    waterPulseEndAt = now + (unsigned long)sec * 1000UL;
+    lastWaterCycleStart = now;
+    applyOutputs();
+  }
 }
 
 // --- HÀM HỖ TRỢ SERVO LEDC (PWM 50 Hz PHẦN CỨNG) ---
@@ -532,29 +607,11 @@ int readTdsPpm(float compTempC) {
   return (int)(tds + 0.5f);
 }
 
-void applyOutputs() {
-  digitalWrite(RELAY_PUMP_PIN, pumpState ? RELAY_ON : RELAY_OFF);
-  digitalWrite(RELAY_CIRC_PIN, circState ? RELAY_ON : RELAY_OFF);
-  digitalWrite(RELAY_FAN_PIN,  fanState  ? RELAY_ON : RELAY_OFF);
-  digitalWrite(RELAY_LED_PIN,  ledState  ? RELAY_ON : RELAY_OFF);
-}
-
-// --- KÍCH HOẠT 1 NHỊP TƯỚI MƯA NHẸ (DÙNG ĐƯỢC CẢ AUTO & MANUAL) ---
-void triggerRainPulse(unsigned long now, int seconds) {
-  int sec = constrain(seconds, 1, (int)(PUMP_MANUAL_MAX_MS / 1000UL));
-  pumpState = true;
-  rainPulseActive = true;
-  pumpStartTime = now;
-  rainPulseEndAt = now + (unsigned long)sec * 1000UL;
-  lastRainCycleStart = now;
-  applyOutputs();
-}
-
 void runAutoControl(unsigned long now) {
   // 1. Đèn LED trắng quang hợp (tắt ở G1, theo giờ NTP ở G2)
   ledState = shouldGrowLedBeOn(now);
 
-  // 2. Quạt đối lưu tán lá: chạy xen kẽ trong giờ sáng G2 HOẶC làm ráo lá ngay sau nhịp tưới mưa G2
+  // 2. Quạt đối lưu tán lá: chạy xen kẽ giờ sáng G2 HOẶC làm ráo lá sau tưới mưa G2
   bool dryingAfterRain = (stage == 2 && postRainCircUntil != 0 && (long)(now - postRainCircUntil) < 0);
   if (dryingAfterRain) {
     circState = true;
@@ -597,30 +654,24 @@ void updateOled(unsigned long now) {
   oled.setTextSize(1);
   oled.setCursor(0, 0);
   oled.printf("G%d %s  %s", stage, autoMode ? "AUTO" : "MAN ", getClockText().c_str());
-
   oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
 
   oled.setCursor(0, 15);
-  if (dhtOk) {
-    oled.printf("KK: %.1fC  Am: %d%%", airTemp, (int)airHum);
-  } else {
-    oled.print("KK: LOI CAM BIEN DHT");
-  }
+  if (dhtOk) oled.printf("KK: %.1fC  Am: %d%%", airTemp, (int)airHum);
+  else       oled.print("KK: LOI CAM BIEN DHT");
 
   oled.setCursor(0, 28);
-  if (waterOk) {
-    oled.printf("Nuoc: %.1fC %s", waterTemp, waterHot ? "!NONG!" : "OK");
-  } else {
-    oled.print("Nuoc: chua gan DS18");
-  }
+  if (waterOk) oled.printf("Nuoc: %.1fC %s", waterTemp, waterHot ? "!NONG!" : "OK");
+  else         oled.print("Nuoc: chua gan DS18");
 
   oled.setCursor(0, 41);
   oled.printf("TDS : %d ppm", tdsPpm);
 
   oled.drawLine(0, 52, 127, 52, SSD1306_WHITE);
   oled.setCursor(0, 55);
-  oled.printf("P:%d  C:%d  F:%d  L:%d",
-              pumpState ? 1 : 0,
+  oled.printf("E:%d R:%d C:%d F:%d L:%d",
+              ebbState  ? 1 : 0,
+              rainState ? 1 : 0,
               circState ? 1 : 0,
               fanState  ? 1 : 0,
               ledState  ? 1 : 0);
@@ -638,7 +689,8 @@ String buildStatusJson() {
   s += ",\"airHum\":" + String(airHum, 1);
   s += ",\"waterTemp\":" + String(waterTemp, 1);
   s += ",\"tds\":" + String(tdsPpm);
-  s += ",\"pump\":" + String(pumpState ? "true" : "false");
+  s += ",\"ebb\":" + String(ebbState ? "true" : "false");
+  s += ",\"rain\":" + String(rainState ? "true" : "false");
   s += ",\"circ\":" + String(circState ? "true" : "false");
   s += ",\"fan\":" + String(fanState ? "true" : "false");
   s += ",\"led\":" + String(ledState ? "true" : "false");
@@ -646,15 +698,17 @@ String buildStatusJson() {
   s += ",\"time\":\"" + getClockText() + "\"";
   s += ",\"ip\":\"" + ipStr + "\"";
   s += ",\"cfg\":{";
-  s += "\"airHigh\":" + String(cfg.airTempHigh, 1);
+  s += "\"g1Mode\":" + String(cfg.g1WaterMode);
+  s += ",\"g2Mode\":" + String(cfg.g2WaterMode);
+  s += ",\"rainSec\":" + String(cfg.rainSec);
+  s += ",\"rainHr\":" + String(cfg.rainHours);
+  s += ",\"ebbSec\":" + String(cfg.ebbSec);
+  s += ",\"ebbHr\":" + String(cfg.ebbHours);
+  s += ",\"airHigh\":" + String(cfg.airTempHigh, 1);
   s += ",\"airLow\":" + String(cfg.airTempLow, 1);
   s += ",\"watWarn\":" + String(cfg.waterTempWarn, 1);
   s += ",\"ledOn\":" + String(cfg.ledStartHour);
   s += ",\"ledOff\":" + String(cfg.ledEndHour);
-  s += ",\"g1Sec\":" + String(cfg.g1RainSec);
-  s += ",\"g1Hr\":" + String(cfg.g1RainHours);
-  s += ",\"g2Sec\":" + String(cfg.g2RainSec);
-  s += ",\"g2Hr\":" + String(cfg.g2RainHours);
   s += ",\"dryMin\":" + String(cfg.postRainCircMin);
   s += ",\"tdsK\":" + String(cfg.tdsKFactor, 2);
   s += ",\"tgAlert\":" + String(cfg.tgAlerts ? "true" : "false");
@@ -663,21 +717,22 @@ String buildStatusJson() {
 }
 
 String buildStatusText() {
-  String t = "Tram uom thuy canh v2.1\n";
+  int curMode = (stage == 1) ? cfg.g1WaterMode : cfg.g2WaterMode;
+  String t = "Tram uom thuy canh v2.2\n";
   t += "Gio: " + getClockText() + " | IP: " + ipStr + "\n";
-  t += "Giai doan: G" + String(stage) + (stage == 1 ? " (U hat)" : " (Cay con)");
-  t += " | " + String(autoMode ? "AUTO" : "THU CONG") + "\n";
+  t += "Giai doan: G" + String(stage) + " | " + String(autoMode ? "AUTO" : "THU CONG") + "\n";
+  t += "Kieu tuoi G" + String(stage) + ": " + String(waterModeName(curMode)) + "\n";
   if (dhtOk) t += "Khong khi: " + String(airTemp, 1) + "C | Am: " + String((int)airHum) + "%\n";
   else       t += "Khong khi: LOI DHT22!\n";
   if (waterOk) t += "Nuoc: " + String(waterTemp, 1) + "C" + (waterHot ? " (!NONG!)" : "") + "\n";
   else         t += "Nuoc: chua gan DS18B20\n";
   t += "TDS: " + String(tdsPpm) + " ppm\n";
-  t += "Bom mua: " + String(pumpState ? "BAT" : "TAT");
-  t += " | Quat doi luu: " + String(circState ? "BAT" : "TAT") + "\n";
-  t += "Quat hut/Mai: " + String(fanState ? "MO" : "DONG");
-  t += " | LED trang: " + String(ledState ? "BAT" : "TAT") + "\n";
-  t += "Lich mua: G1 " + String(cfg.g1RainSec) + "s/" + String(cfg.g1RainHours) + "h";
-  t += " | G2 " + String(cfg.g2RainSec) + "s/" + String(cfg.g2RainHours) + "h";
+  t += "Thuy trieu: " + String(ebbState ? "BAT" : "TAT");
+  t += " | Mua: " + String(rainState ? "BAT" : "TAT") + "\n";
+  t += "Quat doi luu: " + String(circState ? "BAT" : "TAT");
+  t += " | Hut/Mai: " + String(fanState ? "MO" : "DONG");
+  t += " | LED: " + String(ledState ? "BAT" : "TAT") + "\n";
+  t += "Lich: G1=" + String(waterModeName(cfg.g1WaterMode)) + " | G2=" + String(waterModeName(cfg.g2WaterMode));
   return t;
 }
 
@@ -710,10 +765,7 @@ bool tgHttpGet(const String &path, String &bodyOut) {
                "Connection: close\r\n\r\n");
 
   unsigned long start = millis();
-  while (client.connected() && !client.available() && (millis() - start < 4000)) {
-    delay(10);
-  }
-  // Bỏ qua HTTP header
+  while (client.connected() && !client.available() && (millis() - start < 4000)) delay(10);
   while (client.connected()) {
     String line = client.readStringUntil('\n');
     if (line == "\r" || line.length() == 0) break;
@@ -728,7 +780,7 @@ void tgSendMessage(const String &text, bool withKeyboard = false) {
   String path = "/bot" + String(TG_BOT_TOKEN) + "/sendMessage?chat_id=" + String(TG_CHAT_ID) +
                 "&text=" + urlEncode(text);
   if (withKeyboard) {
-    String kb = "{\"keyboard\":[[\"/status\",\"/photo\"],[\"/rain\",\"/g1\",\"/g2\"],[\"/auto\",\"/manual\"]],\"resize_keyboard\":true}";
+    String kb = "{\"keyboard\":[[\"/status\",\"/photo\"],[\"/ebb\",\"/rain\"],[\"/mode_ebb\",\"/mode_rain\"],[\"/g1\",\"/g2\",\"/auto\"]],\"resize_keyboard\":true}";
     path += "&reply_markup=" + urlEncode(kb);
   }
   String resp;
@@ -807,6 +859,12 @@ String extractJsonString(const String &src, const char *key, int fromIdx) {
   return src.substring(idx, end);
 }
 
+void setCurrentStageWaterMode(int newMode) {
+  if (stage == 1) cfg.g1WaterMode = newMode;
+  else            cfg.g2WaterMode = newMode;
+  saveConfig();
+}
+
 void handleTelegramCommand(const String &rawCmd, unsigned long now) {
   String cmd = rawCmd;
   cmd.trim();
@@ -818,16 +876,19 @@ void handleTelegramCommand(const String &rawCmd, unsigned long now) {
 
   if (cmd == "/start" || cmd == "/help") {
     tgSendMessage(
-      "Lenh dieu khien:\n"
+      "Lenh dieu khien (v2.2 Tuoi Kep):\n"
       "/status - Xem nhiet am, nuoc, TDS\n"
       "/photo - Chup anh buong uom\n"
-      "/rain - Tuoi mua ngay 1 nhip\n"
-      "/g1 - Chuyen G1 (U hat)\n"
-      "/g2 - Chuyen G2 (Cay con)\n"
+      "/ebb - Chay 1 nhip Thuy trieu\n"
+      "/rain - Chay 1 nhip Tuoi mua\n"
+      "/mode_ebb - Dat G hien tai = Thuy trieu\n"
+      "/mode_rain - Dat G hien tai = Tuoi mua\n"
+      "/mode_off - Tat tuoi tu dong G hien tai\n"
+      "/g1 | /g2 - Chuyen giai doan\n"
       "/auto | /manual - Doi che do\n"
-      "/led_on | /led_off - Den trang (Manual)\n"
-      "/fan_on | /fan_off - Quat hut & mai (Manual)\n"
-      "/circ_on | /circ_off - Quat doi luu (Manual)",
+      "/led_on | /led_off (Manual)\n"
+      "/fan_on | /fan_off (Manual)\n"
+      "/circ_on | /circ_off (Manual)",
       true
     );
   } else if (cmd == "/status") {
@@ -836,23 +897,35 @@ void handleTelegramCommand(const String &rawCmd, unsigned long now) {
     if (!tgSendPhoto("G" + String(stage) + " | " + getClockText() + " | TDS " + String(tdsPpm) + " ppm")) {
       tgSendMessage("Loi chup hoac gui anh camera.");
     }
-  } else if (cmd == "/rain") {
-    int sec = (stage == 1) ? max(5, cfg.g1RainSec) : max(8, cfg.g2RainSec);
-    triggerRainPulse(now, sec);
+  } else if (cmd == "/ebb") {
+    triggerWaterPulse(now, 2, cfg.ebbSec);
     updateOled(now);
-    tgSendMessage("Da bat tuoi mua nhe " + String(sec) + " giay.");
+    tgSendMessage("Da bat Thuy trieu (Ebb & Flow) " + String(cfg.ebbSec) + " giay.");
+  } else if (cmd == "/rain") {
+    triggerWaterPulse(now, 1, cfg.rainSec);
+    updateOled(now);
+    tgSendMessage("Da bat Tuoi mua nhe " + String(cfg.rainSec) + " giay.");
+  } else if (cmd == "/mode_ebb") {
+    setCurrentStageWaterMode(2);
+    tgSendMessage("Da dat G" + String(stage) + " = Thuy trieu (luu NVS).");
+  } else if (cmd == "/mode_rain") {
+    setCurrentStageWaterMode(1);
+    tgSendMessage("Da dat G" + String(stage) + " = Tuoi mua nhe (luu NVS).");
+  } else if (cmd == "/mode_off") {
+    setCurrentStageWaterMode(0);
+    tgSendMessage("Da TAT tuoi tu dong cho G" + String(stage) + " (luu NVS).");
   } else if (cmd == "/g1") {
     stage = 1; saveStage();
     ledFallbackStart = now; circCycleStart = now; postRainCircUntil = 0;
     if (autoMode) runAutoControl(now);
     applyOutputs(); updateOled(now);
-    tgSendMessage("Da chuyen sang G1 (U hat).");
+    tgSendMessage("Da chuyen G1 (" + String(waterModeName(cfg.g1WaterMode)) + ").");
   } else if (cmd == "/g2") {
     stage = 2; saveStage();
     ledFallbackStart = now; circCycleStart = now;
     if (autoMode) runAutoControl(now);
     applyOutputs(); updateOled(now);
-    tgSendMessage("Da chuyen sang G2 (Cay con).");
+    tgSendMessage("Da chuyen G2 (" + String(waterModeName(cfg.g2WaterMode)) + ").");
   } else if (cmd == "/auto") {
     autoMode = true;
     runAutoControl(now); applyOutputs(); updateOled(now);
@@ -881,7 +954,7 @@ void handleTelegramCommand(const String &rawCmd, unsigned long now) {
 }
 
 void pollTelegram(unsigned long now) {
-  if (!tgEnabled || WiFi.status() != WL_CONNECTED || rainPulseActive) return;
+  if (!tgEnabled || WiFi.status() != WL_CONNECTED || waterPulseMode != 0) return;
   if (now - lastTgPoll < TG_POLL_INTERVAL_MS) return;
   lastTgPoll = now;
 
@@ -914,7 +987,7 @@ void pollTelegram(unsigned long now) {
 }
 
 void checkAlerts(unsigned long now) {
-  if (!tgEnabled || !cfg.tgAlerts || WiFi.status() != WL_CONNECTED || rainPulseActive) return;
+  if (!tgEnabled || !cfg.tgAlerts || WiFi.status() != WL_CONNECTED || waterPulseMode != 0) return;
 
   if (waterHot && (lastWaterAlertAt == 0 || now - lastWaterAlertAt >= ALERT_COOLDOWN_MS)) {
     lastWaterAlertAt = now;
@@ -979,7 +1052,7 @@ void onWifiConnected(unsigned long now) {
     MDNS.begin(MDNS_HOST);
     configTime(TZ_OFFSET_SEC, 0, "pool.ntp.org", "time.nist.gov");
     if (tgEnabled) {
-      tgSendMessage("Tram uom thuy canh v2.1 da online!\nIP: " + ipStr + "\nhttp://" + String(MDNS_HOST) + ".local", true);
+      tgSendMessage("Tram uom thuy canh v2.2 da online!\nIP: " + ipStr + "\nhttp://" + String(MDNS_HOST) + ".local", true);
     }
   }
   ipBannerUntil = now + IP_BANNER_MS;
@@ -987,12 +1060,15 @@ void onWifiConnected(unsigned long now) {
 }
 
 void setup() {
-  digitalWrite(RELAY_PUMP_PIN, RELAY_OFF);
+  // Ngăn tất cả 5 relay nháy khi mới cấp điện
+  digitalWrite(RELAY_EBB_PIN,  RELAY_OFF);
+  digitalWrite(RELAY_RAIN_PIN, RELAY_OFF);
   digitalWrite(RELAY_CIRC_PIN, RELAY_OFF);
   digitalWrite(RELAY_FAN_PIN,  RELAY_OFF);
   digitalWrite(RELAY_LED_PIN,  RELAY_OFF);
 
-  pinMode(RELAY_PUMP_PIN, OUTPUT);
+  pinMode(RELAY_EBB_PIN,  OUTPUT);
+  pinMode(RELAY_RAIN_PIN, OUTPUT);
   pinMode(RELAY_CIRC_PIN, OUTPUT);
   pinMode(RELAY_FAN_PIN,  OUTPUT);
   pinMode(RELAY_LED_PIN,  OUTPUT);
@@ -1007,8 +1083,8 @@ void setup() {
     oled.clearDisplay();
     oled.setTextColor(SSD1306_WHITE);
     oled.setTextSize(1);
-    oled.setCursor(0, 14); oled.println("TRAM THUY CANH v2.1");
-    oled.setCursor(0, 30); oled.println("ESP32-S3-CAM + TG");
+    oled.setCursor(0, 14); oled.println("TRAM THUY CANH v2.2");
+    oled.setCursor(0, 30); oled.println("Thuy trieu + Tuoi mua");
     oled.setCursor(0, 46); oled.println("Dang khoi dong...");
     oled.display();
   }
@@ -1028,7 +1104,7 @@ void setup() {
   unsigned long now = millis();
   ledFallbackStart = now;
   circCycleStart = now;
-  lastRainCycleStart = now;
+  lastWaterCycleStart = now;
   setRoofAngle(0, now);
   applyOutputs();
 
@@ -1068,14 +1144,19 @@ void setup() {
         circCycleStart = t;
         if (stage == 1) postRainCircUntil = 0;
         if (autoMode) runAutoControl(t);
+      } else if (c == "EBB_NOW") {
+        triggerWaterPulse(t, 2, cfg.ebbSec);
       } else if (c == "RAIN_NOW") {
-        int sec = (stage == 1) ? max(5, cfg.g1RainSec) : max(8, cfg.g2RainSec);
-        triggerRainPulse(t, sec);
+        triggerWaterPulse(t, 1, cfg.rainSec);
       } else if (!autoMode) {
-        if (c == "PUMP") {
-          pumpState = !pumpState;
-          rainPulseActive = false;
-          if (pumpState) pumpStartTime = t;
+        if (c == "EBB") {
+          waterPulseMode = 0;
+          setWaterPump(!ebbState, false);
+          if (ebbState) pumpStartTime = t;
+        } else if (c == "RAIN") {
+          waterPulseMode = 0;
+          setWaterPump(false, !rainState);
+          if (rainState) pumpStartTime = t;
         } else if (c == "CIRC") {
           circState = !circState;
         } else if (c == "FAN") {
@@ -1095,16 +1176,18 @@ void setup() {
     if (server.hasArg("reset")) {
       setDefaultConfig();
     } else {
+      if (server.hasArg("g1Mode"))  cfg.g1WaterMode     = server.arg("g1Mode").toInt();
+      if (server.hasArg("g2Mode"))  cfg.g2WaterMode     = server.arg("g2Mode").toInt();
+      if (server.hasArg("ebbSec"))  cfg.ebbSec          = server.arg("ebbSec").toInt();
+      if (server.hasArg("ebbHr"))   cfg.ebbHours        = server.arg("ebbHr").toInt();
+      if (server.hasArg("rainSec")) cfg.rainSec         = server.arg("rainSec").toInt();
+      if (server.hasArg("rainHr"))  cfg.rainHours       = server.arg("rainHr").toInt();
       if (server.hasArg("airHigh")) cfg.airTempHigh     = server.arg("airHigh").toFloat();
       if (server.hasArg("airLow"))  cfg.airTempLow      = server.arg("airLow").toFloat();
       if (server.hasArg("watWarn")) cfg.waterTempWarn   = server.arg("watWarn").toFloat();
       if (server.hasArg("tdsK"))    cfg.tdsKFactor      = server.arg("tdsK").toFloat();
       if (server.hasArg("ledOn"))   cfg.ledStartHour    = server.arg("ledOn").toInt();
       if (server.hasArg("ledOff"))  cfg.ledEndHour      = server.arg("ledOff").toInt();
-      if (server.hasArg("g1Sec"))   cfg.g1RainSec       = server.arg("g1Sec").toInt();
-      if (server.hasArg("g1Hr"))    cfg.g1RainHours     = server.arg("g1Hr").toInt();
-      if (server.hasArg("g2Sec"))   cfg.g2RainSec       = server.arg("g2Sec").toInt();
-      if (server.hasArg("g2Hr"))    cfg.g2RainHours     = server.arg("g2Hr").toInt();
       if (server.hasArg("dryMin"))  cfg.postRainCircMin = server.arg("dryMin").toInt();
       if (server.hasArg("tgAlert")) cfg.tgAlerts        = (server.arg("tgAlert") == "1");
     }
@@ -1167,27 +1250,40 @@ void loop() {
     checkAlerts(now);
   }
 
-  // Quản lý nhịp tưới mưa nhẹ (ngắt đúng hạn & bật quạt làm ráo lá G2)
-  if (rainPulseActive && (long)(now - rainPulseEndAt) >= 0) {
-    rainPulseActive = false;
-    pumpState = false;
-    if (stage == 2 && cfg.postRainCircMin > 0) {
+  // Quản lý nhịp tưới kép (Thủy triều / Tưới mưa) & khóa an toàn thủ công
+  if (waterPulseMode != 0 && (long)(now - waterPulseEndAt) >= 0) {
+    int finishedMode = waterPulseMode;
+    waterPulseMode = 0;
+    setWaterPump(false, false);
+    if (finishedMode == 1 && stage == 2 && cfg.postRainCircMin > 0) {
       postRainCircUntil = now + (unsigned long)cfg.postRainCircMin * 60000UL;
       if (autoMode) circState = true;
     }
     applyOutputs();
     updateOled(now);
-  } else if (autoMode && !rainPulseActive) {
-    int rainSec = (stage == 1) ? cfg.g1RainSec : cfg.g2RainSec;
-    unsigned long intervalMs = (unsigned long)(stage == 1 ? cfg.g1RainHours : cfg.g2RainHours) * 3600UL * 1000UL;
-    if (rainSec > 0 && !pumpState && (now - lastRainCycleStart >= intervalMs)) {
-      triggerRainPulse(now, rainSec);
-      updateOled(now);
+  } else if (autoMode && waterPulseMode == 0 && !ebbState && !rainState) {
+    int wMode = (stage == 1) ? cfg.g1WaterMode : cfg.g2WaterMode;
+    if (wMode == 1) {
+      unsigned long intervalMs = (unsigned long)cfg.rainHours * 3600UL * 1000UL;
+      if (now - lastWaterCycleStart >= intervalMs) {
+        triggerWaterPulse(now, 1, cfg.rainSec);
+        updateOled(now);
+      }
+    } else if (wMode == 2) {
+      unsigned long intervalMs = (unsigned long)cfg.ebbHours * 3600UL * 1000UL;
+      if (now - lastWaterCycleStart >= intervalMs) {
+        triggerWaterPulse(now, 2, cfg.ebbSec);
+        updateOled(now);
+      }
     }
-  } else if (!autoMode && !rainPulseActive && pumpState && (now - pumpStartTime >= PUMP_MANUAL_MAX_MS)) {
-    pumpState = false;
-    applyOutputs();
-    updateOled(now);
+  } else if (!autoMode && waterPulseMode == 0) {
+    if (rainState && (now - pumpStartTime >= RAIN_MANUAL_MAX_MS)) {
+      setWaterPump(false, false);
+      applyOutputs(); updateOled(now);
+    } else if (ebbState && (now - pumpStartTime >= EBB_MANUAL_MAX_MS)) {
+      setWaterPump(false, false);
+      applyOutputs(); updateOled(now);
+    }
   }
 
   // Kiểm tra kết nối lại Wi-Fi nếu rớt mạng
@@ -1205,6 +1301,6 @@ void loop() {
     updateOled(now);
   }
 
-  // Poll Telegram Bot (tạm dừng trong lúc đang chạy nhịp tưới mưa để không trễ ngắt bơm)
+  // Poll Telegram Bot (tạm dừng khi đang chạy nhịp tưới để không trễ ngắt bơm)
   pollTelegram(now);
 }

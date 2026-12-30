@@ -290,6 +290,7 @@ FONT_5X7 = {
     '%': ["11001","11010","00100","00100","01011","10011","00000"],
     'A': ["01110","10001","10001","11111","10001","10001","10001"],
     'C': ["01110","10001","10000","10000","10000","10001","01110"],
+    'E': ["11111","10000","10000","11110","10000","10000","11111"],
     'F': ["11111","10000","10000","11110","10000","10000","10000"],
     'G': ["01110","10001","10000","10111","10001","10001","01110"],
     'K': ["10001","10010","10100","11000","10100","10010","10001"],
@@ -297,6 +298,7 @@ FONT_5X7 = {
     'N': ["10001","11001","10101","10011","10001","10001","10001"],
     'O': ["01110","10001","10001","10001","10001","10001","01110"],
     'P': ["11110","10001","10001","11110","10000","10000","10000"],
+    'R': ["11110","10001","10001","11110","10100","10010","10001"],
     'T': ["11111","00100","00100","00100","00100","00100","00100"],
     'U': ["10001","10001","10001","10001","10001","10001","01110"],
     'c': ["00000","00000","01110","10000","10000","10001","01110"],
@@ -331,7 +333,7 @@ def create_oled_material_and_b64():
         ("G2 AUTO  14:25", 101, hdr_col),
         ("KK:24.5C 68%",    68, body_col),
         ("Nc:23.8C 320p",   38, body_col),
-        ("P:0 C:1 F:0 L:1", 10, body_col),
+        ("E0 R0 C1 F0 L1",  10, body_col),
     ]
     for text, y0, col in rows:
         for c_idx, ch in enumerate(text[:15]):
@@ -790,8 +792,8 @@ def build_modular():
         (-0.10, -0.14, 0.02), col_elec, oled_objs,
     )
 
-    # 06. 4-Channel 5V Relay Module (mounted vertically in mid-back bay, HIGH trigger jumper for 3.3V)
-    rel_x, rel_y, rel_z = -0.194, 0.056, 0.122
+    # 06. 4-Ch + 1-Ch Relay Modules (5 channels total, HIGH trigger jumper for 3.3V)
+    rel_x, rel_y, rel_z = -0.194, 0.056, 0.128
     rel_m = Matrix.Translation((rel_x, rel_y, rel_z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
     rel_objs = []
     pcb_r = add_box((0.075, 0.055, 0.0018), (0, 0, 0), col_elec, mat_blue_pcb, bevel=0.0005)
@@ -802,16 +804,29 @@ def build_modular():
         for sz, sloc, smat in [
             ((0.015, 0.019, 0.015), (cx, 0.005, -0.0085), mat_relay_blue),
             ((0.0145, 0.008, 0.010), (cx, 0.021, -0.006), mat_term_green),
-            ((0.005, 0.004, 0.005), (cx, -0.012, -0.003), mat_yel), # HIGH/LOW jumper cap
+            ((0.005, 0.004, 0.005), (cx, -0.012, -0.003), mat_yel),
             ((0.0022, 0.0016, 0.0014), (cx, -0.019, -0.0016), mat_led_red if i == 3 else mat_led_grn),
         ]:
             ro = add_box(sz, (0, 0, 0), col_elec, smat)
             ro.matrix_world = rel_m @ Matrix.Translation(sloc)
             rel_objs.append(ro)
+    # Extra 1-channel relay module (Relay 5 -> GPIO 3, Pump 2 Top Micro-Rain) mounted cleanly in front-upper vertical space
+    r5_m = Matrix.Translation((rel_x, rel_y - 0.044, 0.105)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+    for sz, sloc, smat in [
+        ((0.040, 0.026, 0.0018), (0, 0, 0), mat_blue_pcb),
+        ((0.015, 0.019, 0.015), (0.004, 0.0, -0.0085), mat_relay_blue),
+        ((0.0145, 0.008, 0.010), (0.014, 0.0, -0.006), mat_term_green),
+        ((0.005, 0.004, 0.005), (-0.012, -0.005, -0.003), mat_yel),
+        ((0.0024, 0.0016, 0.0014), (-0.015, 0.006, -0.0016), mat_led_grn),
+    ]:
+        ro = add_box(sz, (0, 0, 0), col_elec, smat)
+        ro.matrix_world = r5_m @ Matrix.Translation(sloc)
+        rel_objs.append(ro)
     register(
-        "06_Module_Relay_4_Kenh_3V3", "06. Module Relay 4 kênh (kích HIGH 3.3V)", "elec",
-        "IN1→G38 (Bơm) · IN2→G39 (Quạt đối lưu) · IN3→G40 (Quạt hút) · IN4→G48 (LED)", "5V cuộn hút · Jumper HIGH",
-        "Gắn đứng trong khoang sau của hộp. Chuyển jumper sang mức HIGH để nhận trực tiếp tín hiệu 3.3V từ ESP32-S3, đóng cắt 4 tải 12V kèm 3 diode 1N4007.",
+        "06_Module_Relay_5_Kenh_3V3", "06. Cụm Relay 4+1 kênh (kích HIGH 3.3V)", "elec",
+        "IN1→G38 (Thủy triều) · IN2→G39 (Đối lưu) · IN3→G40 (Hút) · IN4→G48 (LED) · R5→G3 (Tưới mưa)",
+        "5V cuộn hút · Jumper HIGH",
+        "Gắn đứng trong khoang sau của hộp: 4 kênh + 1 kênh rời cho bơm tưới mưa. Chuyển jumper sang HIGH cho tín hiệu 3.3V và khóa chéo 2 bơm bằng phần mềm.",
         (-0.14, 0.09, 0.08), col_elec, rel_objs,
     )
 
@@ -980,18 +995,21 @@ def build_modular():
         (0.08, 0.13, 0.14), col_gh, fan_objs,
     )
 
-    # 17. Free-Drain Catch Tray resting DIRECTLY on timber base Z = 0.016 (NO standing water, NO heat mat)
+    # 17. Dual-Purpose Tidal Ebb & Flow + Safety Overflow Catch Tray (NO heat mat)
     catch_objs = add_hollow_tray((0.262, 0.196, 0.036), 0.0035, 0.0035, 0.016, (0.0, 0.0), col_gh, mat_dark_green)
     catch_objs.extend([
-        # Thin 2 mm draining film only (free-draining tray prevents root hypoxia & damping-off)
-        add_box((0.253, 0.187, 0.002), (0.0, 0.0, 0.0205), col_gh, mat_water),
-        # Single lower brass gravity drain bulkhead on right bottom edge
-        add_cyl(0.0065, 0.018, (0.133, 0.018, 0.022), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
+        # 8 mm aqua water layer representing tidal flood height before draining
+        add_box((0.253, 0.187, 0.008), (0.0, 0.0, 0.0235), col_gh, mat_water),
+        # Lower brass bulkhead (tidal flood / drain pipe)
+        add_cyl(0.0065, 0.018, (0.133, -0.032, 0.022), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
+        # Mid-height brass bulkhead (safety overflow pipe) + short internal standpipe
+        add_cyl(0.0065, 0.018, (0.133,  0.018, 0.038), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
+        add_cyl(0.0048, 0.016, (0.118,  0.018, 0.030), col_gh, mat_black, segs=14),
     ])
     register(
-        "17_Khay_Hung_Thoat_Nuoc", "17. Khay hứng thoát ráo 100% (không ngập)", "gh",
-        "1 đầu nối xả trọng lực đáy khay", "26.2×19.6×3.6 cm",
-        "Đặt trực tiếp trên đáy gỗ (không tấm sưởi, không đọng nước). Hứng toàn bộ nước tưới mưa thừa chảy qua giá thể rồi xả ráo về bình chứa để chống úng/thối mầm.",
+        "17_Khay_Hung_Thuy_Trieu", "17. Khay hứng thủy triều (xả đáy + chống tràn)", "gh",
+        "1 đầu dâng/xả đáy + 1 ống chống tràn", "26.2×19.6×3.6 cm",
+        "Đặt trực tiếp trên đáy gỗ (không tấm sưởi). Dùng được cả 2 chế độ: dâng nước thủy triều ngập 1/3 giá thể rồi rút cạn, hoặc hứng nước tưới mưa thoát ráo 100%.",
         (0.0, 0.0, 0.045), col_gh, catch_objs,
     )
 
@@ -1058,29 +1076,37 @@ def build_modular():
         (0.11, 0.0, 0.0), col_res, tank_objs,
     )
 
-    pump_pos = (tk_x - 0.022, tk_y - 0.012, 0.024)
-    tds_x, tds_y = tk_x + 0.026, tk_y + 0.036
-    ds_x, ds_y = tk_x + 0.026, tk_y - 0.028
+    pump_ebb_pos  = (tk_x - 0.026, tk_y - 0.032, 0.024)
+    pump_rain_pos = (tk_x - 0.026, tk_y + 0.032, 0.024)
+    tds_x, tds_y  = tk_x + 0.028, tk_y + 0.038
+    ds_x, ds_y    = tk_x + 0.028, tk_y - 0.032
+    ovf_x, ovf_y  = tk_x + 0.002, tk_y + 0.004
     register(
-        "21_Nap_Binh_Dinh_Duong", "21. Nắp bình & 4 gioăng cao su", "res",
-        "Lỗ ống cấp, ống xả, TDS & DS18B20", "Nhựa tối màu chắn sáng",
-        "Đậy kín bình chứa để hạn chế bay hơi và ánh sáng. Bổ sung gioăng thứ 4 cho đầu dò nhiệt độ nước DS18B20 chống nước.",
+        "21_Nap_Binh_Dinh_Duong", "21. Nắp bình & 5 gioăng cao su", "res",
+        "Bơm Triều, Bơm Mưa, Xả tràn, TDS & DS18B20", "Nhựa tối màu chắn sáng",
+        "Đậy kín bình chứa chắn sáng chống rêu. Bố trí 5 gioăng cao su kín khít cho 2 ống bơm, ống xả tràn, đầu dò TDS và DS18B20.",
         (0.11, 0.0, 0.11), col_res, [
             add_box((tk_w + 0.008, tk_d + 0.008, 0.010), (tk_x, tk_y, tk_h + 0.005), col_res, mat_dark_green, bevel=0.002),
-            add_cyl(0.008, 0.014, (pump_pos[0], pump_pos[1], tk_h + 0.007), col_res, mat_black),
-            add_cyl(0.008, 0.014, (tk_x - 0.002, 0.018, tk_h + 0.007), col_res, mat_black),
-            add_cyl(0.0085, 0.014, (tds_x, tds_y, tk_h + 0.007), col_res, mat_black),
-            add_cyl(0.0075, 0.014, (ds_x, ds_y, tk_h + 0.007), col_res, mat_black),
+            add_cyl(0.0075, 0.014, (pump_ebb_pos[0],  pump_ebb_pos[1],  tk_h + 0.007), col_res, mat_black),
+            add_cyl(0.0075, 0.014, (pump_rain_pos[0], pump_rain_pos[1], tk_h + 0.007), col_res, mat_black),
+            add_cyl(0.0075, 0.014, (ovf_x, ovf_y, tk_h + 0.007), col_res, mat_black),
+            add_cyl(0.0080, 0.014, (tds_x, tds_y, tk_h + 0.007), col_res, mat_black),
+            add_cyl(0.0072, 0.014, (ds_x, ds_y, tk_h + 0.007), col_res, mat_black),
         ],
     )
 
     register(
-        "22_Bom_Chim_12V", "22. Bơm chìm mini 12V (tưới mưa nhẹ)", "res",
-        "Relay 1 → GPIO 38 (kèm diode 1N4007)", "12V DC · G1 8s/12h · G2 15s/8h",
-        "Bơm nước lên giàn tưới mưa nhẹ từ trên xuống mặt giá thể (chỉnh số giây & chu kỳ trực tiếp trên Web điện thoại). Tắt xong tự chạy quạt đối lưu làm ráo lá ở G2.",
+        "22_Cap_Bom_Thuy_Trieu_Va_Mua", "22. Cặp bơm chìm 12V (Thủy triều + Tưới mưa)", "res",
+        "Bơm 1 (Triều): R1→G38 · Bơm 2 (Mưa, vòng vàng): R5→G3", "12V DC · Khóa chéo phần mềm",
+        "2 bơm độc lập trong bình chắn sáng: bơm trước (không van 1 chiều) cho Thủy triều dâng/xả đáy; bơm sau (đai vàng) đẩy lên giàn tưới mưa 4 béc. Không bao giờ chạy cùng lúc.",
         (0.11, -0.04, 0.17), col_res, [
-            add_box((0.044, 0.034, 0.038), pump_pos, col_res, mat_black, bevel=0.0025),
-            add_cyl(0.0055, 0.014, (pump_pos[0], pump_pos[1], pump_pos[2] + 0.025), col_res, mat_black),
+            # Pump 1 (front-left): Tidal Ebb & Flow
+            add_box((0.040, 0.032, 0.036), pump_ebb_pos, col_res, mat_black, bevel=0.002),
+            add_cyl(0.0052, 0.014, (pump_ebb_pos[0], pump_ebb_pos[1], pump_ebb_pos[2] + 0.024), col_res, mat_black),
+            # Pump 2 (back-left): Overhead Micro-Rain (yellow collar band)
+            add_box((0.040, 0.032, 0.036), pump_rain_pos, col_res, mat_black, bevel=0.002),
+            add_box((0.042, 0.034, 0.006), (pump_rain_pos[0], pump_rain_pos[1], pump_rain_pos[2] + 0.010), col_res, mat_yel),
+            add_cyl(0.0052, 0.014, (pump_rain_pos[0], pump_rain_pos[1], pump_rain_pos[2] + 0.024), col_res, mat_black),
         ],
     )
 
@@ -1108,44 +1134,53 @@ def build_modular():
         ],
     )
 
-    # 25. Top Micro-Rain Bar (Z = 0.145, below LED 0.182, CAM 0.168 & DHT22 0.160) + Black Free-Drain Tube
+    # 25. Dual-Mode 3 Black Tubes: Tidal Ebb/Drain + Safety Overflow + Top Micro-Rain Bar (Z = 0.145)
     rain_z = 0.145
     rain_objs = [
-        # Supply black tube rising vertically from pump grommet and entering right wall cleanly at Z = 0.145
+        # Tube 1: Tidal Ebb & Flow supply/drain (Pump 1 front-left -> lower tray bulkhead Z=0.022)
         add_tube_mesh([
-            (pump_pos[0], pump_pos[1], 0.048),
-            (pump_pos[0], pump_pos[1], 0.150),
-            (pump_pos[0], pump_pos[1], 0.176),
-            (0.218, -0.015, 0.178),
-            (0.180, -0.006, 0.160),
+            (pump_ebb_pos[0], pump_ebb_pos[1], 0.048),
+            (pump_ebb_pos[0], pump_ebb_pos[1], 0.148),
+            (pump_ebb_pos[0], pump_ebb_pos[1], 0.178),
+            (0.214, -0.048, 0.180),
+            (0.182, -0.042, 0.118),
+            (0.170, -0.034, 0.048),
+            (0.156, -0.032, 0.024),
+            (0.133, -0.032, 0.022),
+        ], 0.0038, col_res, mat_tube_black),
+        # Tube 2: Safety overflow return (tray mid bulkhead Z=0.038 -> tank overflow grommet)
+        add_tube_mesh([
+            (ovf_x, ovf_y, 0.088),
+            (ovf_x, ovf_y, 0.148),
+            (ovf_x, ovf_y, 0.174),
+            (0.220, 0.010, 0.172),
+            (0.184, 0.016, 0.120),
+            (0.172, 0.018, 0.062),
+            (0.156, 0.018, 0.040),
+            (0.133, 0.018, 0.038),
+        ], 0.0038, col_res, mat_tube_black),
+        # Tube 3: Overhead micro-rain supply (Pump 2 back-left -> greenhouse right wall Z=0.145)
+        add_tube_mesh([
+            (pump_rain_pos[0], pump_rain_pos[1], 0.048),
+            (pump_rain_pos[0], pump_rain_pos[1], 0.148),
+            (pump_rain_pos[0], pump_rain_pos[1], 0.182),
+            (0.214, 0.010, 0.184),
+            (0.178, 0.004, 0.164),
             (0.148, 0.0, rain_z),
             (0.105, 0.0, rain_z),
-        ], 0.0040, col_res, mat_tube_black),
-        # Horizontal perforated black micro-rain bar spanning all 12 seedlings
+        ], 0.0038, col_res, mat_tube_black),
+        # Horizontal perforated black micro-rain bar spanning all 12 seedlings (below LED/CAM/DHT22)
         add_cyl(0.0046, 0.216, (0.0, 0.0, rain_z), col_res, mat_tube_black, rot=(0.0, math.pi / 2, 0.0), segs=18),
-        # End cap & right wall support grommet bracket
         add_cyl(0.0056, 0.008, (-0.108, 0.0, rain_z), col_res, mat_black, rot=(0.0, math.pi / 2, 0.0), segs=16),
         add_cyl(0.0068, 0.010, (0.144, 0.0, rain_z), col_res, mat_black, rot=(0.0, math.pi / 2, 0.0), segs=18),
-        # Gravity free-drain black tube returning excess water from lower catch tray bulkhead (Z=0.022) to tank
-        add_tube_mesh([
-            (tk_x - 0.002, 0.018, 0.088),
-            (tk_x - 0.002, 0.018, 0.148),
-            (tk_x - 0.002, 0.018, 0.176),
-            (0.226, 0.018, 0.182),
-            (0.184, 0.018, 0.120),
-            (0.176, 0.018, 0.056),
-            (0.158, 0.018, 0.025),
-            (0.133, 0.018, 0.022),
-        ], 0.0040, col_res, mat_tube_black),
     ]
-    # 4 small downward brass/black micro-rain nozzles aimed over the 4 columns of seedlings
     for nx in (-0.084, -0.028, 0.028, 0.084):
         rain_objs.append(add_cyl(0.0036, 0.008, (nx, 0.0, rain_z - 0.005), col_res, mat_brass, segs=14))
         rain_objs.append(add_cyl(0.0022, 0.004, (nx, 0.0, rain_z - 0.010), col_res, mat_black, segs=12))
     register(
-        "25_Gian_Tuoi_Mua_Va_Ong_Xa", "25. Giàn tưới mưa nhẹ & ống xả ráo (đen)", "res",
-        "1 ống cấp tưới mưa + 4 béc thấp + 1 ống xả", "Ống đen Ø8 mm chắn sáng",
-        "Thiết kế v2.1: giàn tưới mưa ngang ở cao độ Z=14.5 cm (dưới đèn LED & ống kính camera để không mờ hình), phun mưa mịn xuống mặt đá Vermiculite rồi nước thừa thoát ráo 100% về bình.",
+        "25_He_Thong_Ong_Thuy_Trieu_Va_Mua", "25. 3 ống đen Thủy triều, Chống tràn & Giàn mưa", "res",
+        "1 ống Triều + 1 ống Xả tràn + 1 giàn Mưa 4 béc", "Ống đen Ø8 mm chắn sáng",
+        "Hệ thống tưới kép v2.2: chọn Thủy triều (dâng đáy & rút cạn), Tưới mưa nhẹ (4 béc thấp Z=14.5 cm không mờ camera) hoặc Tắt riêng cho từng giai đoạn G1/G2 qua Web & Telegram.",
         (0.06, -0.02, 0.12), col_res, rain_objs,
     )
 

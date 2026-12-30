@@ -114,7 +114,7 @@ Thứ tự pha 5 bước:
 ### Bước 5B: Mẹo chuyển cây con sang **Tháp thủy canh** (lứa gối đầu 10–14 ngày)
 
 - **Chờ đúng thời điểm:** Không cắm cây vừa mới nhú rễ (ngày 4–5) lên tháp đang chạy `600–900 ppm` vì dễ cháy đầu rễ non và dòng nước chưa tạt tới rễ. Giữ trong lồng ươm **10–14 ngày** (tới khi **2–3 lá thật** & rễ trắng đâm xuyên đáy xốp **`3–5 cm`**) rồi cắm gối đầu ngay khi thu hoạch lứa cũ trên tháp.
-- **Tưới lồng ươm chuẩn v2.1:** Nhúng ẩm đều giá thể 1 lần lúc gieo + phủ mỏng Vermiculite chắn sáng → tưới mưa nhẹ hàng ngày (`G1: 8s/12h` hoặc đặt `0` để xịt tay; `G2: 15s/8h` + quạt ráo lá `5 phút`) trên **khay thoát ráo 100%** (tuyệt đối không để đọng vũng úng đáy).
+- **Tưới lồng ươm chuẩn v2.2 (Tưới kép):** Tích hợp cả **Tưới mưa nhẹ (`GPIO 3`, 4 béc thấp)** lẫn **Thủy triều Ebb & Flow (`GPIO 38`, dâng đáy & xả cạn qua ống chống tràn)**. Mặc định `G1 = Tưới mưa nhẹ 10s/12h` để giữ ẩm mặt hạt, `G2 = Thủy triều 75s/12h` để dụ rễ đâm thẳng xuống đáy `3–5 cm` (có thể đổi qua lại bất kỳ lúc nào trên Web/Telegram).
 - **Thuận lợi trên tháp:** Rễ thò `3–5 cm` chạm ngay dòng nước chảy qua lõi tháp, thân đã được quạt đối lưu tôi cứng (*hardening-off*) nên gần như không sốc nắng gió.
 
 ---

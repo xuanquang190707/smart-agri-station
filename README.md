@@ -1,8 +1,8 @@
-# Hệ Thống Nông Nghiệp Thông Minh — 100% Thủy Canh Tự Động (v2.1)
+# Hệ Thống Nông Nghiệp Thông Minh — 100% Thủy Canh Tự Động (v2.2 · Tưới Kép)
 
-Kho lưu trữ hoàn chỉnh tài liệu thiết kế, BOM Excel, sơ đồ đấu nối SVG, firmware **1 mạch `ESP32-S3-CAM` (có Cài đặt Web NVS + Telegram Bot 4G)**, mô hình 3D tương tác **tưới mưa nhẹ thoát ráo 100%** và hướng dẫn đưa cây lên **Tháp thủy canh / DWC**:
+Kho lưu trữ hoàn chỉnh tài liệu thiết kế, BOM Excel, sơ đồ đấu nối SVG, firmware **1 mạch `ESP32-S3-CAM` (Cài đặt Web NVS + Telegram Bot 4G)** và mô hình 3D tương tác **tưới kép (Thủy triều Ebb & Flow + Tưới mưa nhẹ)** dùng cho lộ trình ươm **10–14 ngày** rồi chuyển lên **Tháp thủy canh / DWC**:
 
-- **Giai đoạn 1 — Trạm ươm mầm 100% thủy canh (v2.1):** Nhà kính mini mica + **1 mạch `ESP32-S3-WROOM-1 (N16R8) CAM`** + **OLED 0.96" (`3.3V`)** + **`DHT22` + `TDS` + `DS18B20`** + **Giàn tưới mưa nhẹ thoát ráo 100%** + **Quạt đối lưu** + **Cài đặt trên điện thoại & Telegram Bot 4G**.
+- **Giai đoạn 1 — Trạm ươm mầm 100% thủy canh (v2.2):** Nhà kính mini mica + **1 mạch `ESP32-S3-WROOM-1 (N16R8) CAM`** + **OLED 0.96" (`3.3V`)** + **`DHT22` + `TDS` + `DS18B20`** + **2 Bơm khóa chéo (`Thủy triều` + `Tưới mưa 4 béc`)** + **5 Relay (`4+1`)** + **Quạt đối lưu**.
 - **Giai đoạn 2A — Tháp Thủy canh / Thùng DWC:** Ươm gối đầu **10–14 ngày** (2–3 lá thật, rễ thò `3–5 cm`) rồi chuyển lên tháp thủy canh hoặc thùng DWC 20–30L.
 - **Giai đoạn 2B / 2C (Mở rộng sau):** Thủy canh hồi lưu tự cân bằng pH/EC & Giàn Robot Khí canh (**Gantry Aeroponics + ExG**).
 
@@ -39,7 +39,8 @@ flowchart LR
     subgraph OUT["Hiển thị & Cơ cấu chấp hành"]
         OLED["OLED 0.96\" SSD1306\n(GPIO 41/42 - 3.3V)"]
         SERVO["Servo SG90\n(GPIO 21 - LEDC)"]
-        R1["R1 (GPIO 38)\nBơm tưới mưa 12V"]
+        R1["R1 (GPIO 38)\nBơm 1 Thủy triều 12V"]
+        R5["R5 (GPIO 3)\nBơm 2 Tưới mưa 12V"]
         R2["R2 (GPIO 39)\nQuạt đối lưu 12V"]
         R3["R3 (GPIO 40)\nQuạt hút 12V"]
         R4["R4 (GPIO 48)\nLED trắng 5000-6500K"]
@@ -54,13 +55,14 @@ flowchart LR
     S3 --> OLED
     S3 --> SERVO
     S3 --> R1
+    S3 --> R5
     S3 --> R2
     S3 --> R3
     S3 --> R4
     S3 <--> PHONE
 ```
 
-### Thông số G1 / G2 (100% Thủy Canh v2.1 — Chỉnh trực tiếp trên điện thoại)
+### Thông số G1 / G2 (100% Thủy Canh v2.2 — Tưới Kép, chỉnh trên điện thoại)
 
 | Thông số | G1 — Ủ nảy mầm (Ngày 1–3) | G2 — Nuôi cây con lên tháp (Ngày 4–14) |
 | --- | --- | --- |
@@ -68,7 +70,7 @@ flowchart LR
 | Đèn LED trắng `5000K–6500K` | Tắt | **NTP `06:00–20:00`** (`14h/ngày`) |
 | Quạt đối lưu nhẹ | Tắt | `15p bật / 15p nghỉ` **+ `5p` sau tưới mưa** |
 | Quạt hút & mở mái `70°` | Khi `>26.5°C`, ẩm `>90%`, hoặc nước `>26°C` | Khi `>26.5°C`, ẩm `>72%`, hoặc nước `>26°C` |
-| Giàn tưới mưa (thoát ráo 100%) | Nước sạch (`8s` / `12h`; đặt `0` nếu xịt tay) | Dinh dưỡng `200–400 ppm` (`15s` / `8h`) |
+| Tưới kép *(khóa chéo 2 bơm)* | Mặc định: **Tưới mưa** (`10s / 12h`, nước sạch) | Mặc định: **Thủy triều** (`75s / 12h`, `200–400 ppm`) |
 
 ---
 

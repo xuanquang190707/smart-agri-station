@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mô Hình 3D Tương Tác v2.1 — Trạm Ươm 100% Thủy Canh (Tưới Mưa + ESP32-S3-CAM)</title>
+<title>Mô Hình 3D Tương Tác v2.2 — Trạm Ươm 100% Thủy Canh (Thủy Triều + Tưới Mưa)</title>
 <style>
   :root {
     --bg: #0f1512;
@@ -129,7 +129,7 @@
 <body>
 <div id="app">
   <header>
-    <span class="brand">🌱 3D Trạm Ươm 100% Thủy Canh v2.1 (ESP32-S3-CAM)</span>
+    <span class="brand">🌱 3D Trạm Ươm Thủy Canh v2.2 (Thủy triều + Mưa)</span>
     <div class="sep"></div>
     <div class="btn-group">
       <button id="modeOrbit" class="active" title="Kéo chuột để xoay góc nhìn">🔄 Xoay góc nhìn</button>
@@ -566,7 +566,7 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
   const zoneOrder = [
     { key: 'elec', title: '⚡ Khu 1 — Hộp điều khiển gắn hông (ESP32-S3-CAM + OLED)' },
     { key: 'gh',   title: '🌱 Khu 2 — Nhà kính & Cây con (100% Thủy canh)' },
-    { key: 'res',  title: '💧 Khu 3 — Bình chắn sáng & Bơm tưới mưa' },
+    { key: 'res',  title: '💧 Khu 3 — Bình chắn sáng & 2 Bơm (Thủy triều + Mưa)' },
   ];
 
   function buildPartList() {
