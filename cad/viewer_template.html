@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mô Hình 3D Tương Tác — Trạm Ươm Mầm Thủy Canh</title>
+<title>Mô Hình 3D Tương Tác v2 — Trạm Ươm 100% Thủy Canh (ESP32-S3-CAM)</title>
 <style>
   :root {
     --bg: #0f1512;
@@ -129,7 +129,7 @@
 <body>
 <div id="app">
   <header>
-    <span class="brand">🌱 3D Trạm Ươm Mầm Thủy Canh</span>
+    <span class="brand">🌱 3D Trạm Ươm 100% Thủy Canh v2 (ESP32-S3-CAM)</span>
     <div class="sep"></div>
     <div class="btn-group">
       <button id="modeOrbit" class="active" title="Kéo chuột để xoay góc nhìn">🔄 Xoay góc nhìn</button>
@@ -452,10 +452,10 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
   }
 
   // Camera state
-  let camAz = 0.52;      // radians from -Y toward +X
-  let camEl = 0.42;      // elevation radians
-  let camDist = 1.18;
-  let camTarget = [0.01, 0.0, 0.11];
+  let camAz = 0.48;      // radians from -Y toward +X
+  let camEl = 0.38;      // elevation radians
+  let camDist = 1.12;
+  let camTarget = [0.02, 0.0, 0.11];
   let explodeT = 0.0;
   let selectedId = null;
   let interactMode = 'orbit'; // 'orbit' | 'move'
@@ -564,9 +564,9 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
   // UI Rendering
   const partListEl = document.getElementById('partList');
   const zoneOrder = [
-    { key: 'elec', title: '⚡ Khu 1 — Mạch điều khiển (Trái)' },
-    { key: 'gh',   title: '🌱 Khu 2 — Nhà kính & Cây con (Giữa)' },
-    { key: 'res',  title: '💧 Khu 3 — Dinh dưỡng & Bơm (Phải)' },
+    { key: 'elec', title: '⚡ Khu 1 — Hộp điều khiển gắn hông (ESP32-S3-CAM + OLED)' },
+    { key: 'gh',   title: '🌱 Khu 2 — Nhà kính & Cây con (100% Thủy canh)' },
+    { key: 'res',  title: '💧 Khu 3 — Bình chắn sáng & Bơm Ebb & Flow' },
   ];
 
   function buildPartList() {
@@ -627,7 +627,9 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
     buildPartList();
     syncInspector();
     const mica = parts.find(p => p.id.includes('Vach_Mica'));
-    document.getElementById('btnAcrylic').textContent = (mica && !mica.visible) ? '👁 Hiện vách mica' : '👁 Ẩn vách mica';
+    const lid = parts.find(p => p.id.includes('Nap_Hong_Bao_Ve'));
+    const isHidden = (mica && !mica.visible) && (!lid || !lid.visible);
+    document.getElementById('btnAcrylic').textContent = isHidden ? '👁 Hiện vách mica' : '👁 Ẩn vách mica';
     document.getElementById('explodeSlider').value = Math.round(explodeT * 100);
     document.getElementById('explodeVal').textContent = Math.round(explodeT * 100) + '%';
   }
@@ -653,7 +655,12 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
   };
   window.toggleAcrylic = function() {
     const mica = parts.find(p => p.id.includes('Vach_Mica'));
-    if (mica) { mica.visible = !mica.visible; syncUI(); needsDraw = true; }
+    const lid = parts.find(p => p.id.includes('Nap_Hong_Bao_Ve'));
+    const nextVis = mica ? !mica.visible : (lid ? !lid.visible : false);
+    if (mica) mica.visible = nextVis;
+    if (lid) lid.visible = nextVis;
+    syncUI();
+    needsDraw = true;
   };
   window.showAllParts = function() {
     parts.forEach(p => p.visible = true);
@@ -688,12 +695,12 @@ const SCENE_DATA = /*__SCENE_DATA__*/;
     needsDraw = true;
   };
   window.setCameraPreset = function(name) {
-    if (name === 'hero')  { camAz = 0.52;  camEl = 0.42; camDist = 1.18; camTarget = [0.01, 0.0, 0.12]; }
-    if (name === 'front') { camAz = 0.0;   camEl = 0.12; camDist = 1.24; camTarget = [0.01, 0.0, 0.13]; }
-    if (name === 'top')   { camAz = 0.0;   camEl = 1.38; camDist = 1.18; camTarget = [0.01, 0.0, 0.08]; }
-    if (name === 'elec')  { camAz = -0.35; camEl = 0.62; camDist = 0.52; camTarget = [-0.27, 0.0, 0.03]; }
-    if (name === 'gh')    { camAz = 0.42;  camEl = 0.40; camDist = 0.68; camTarget = [0.0, 0.0, 0.12]; }
-    if (name === 'res')   { camAz = 0.72;  camEl = 0.42; camDist = 0.58; camTarget = [0.27, 0.0, 0.08]; }
+    if (name === 'hero')  { camAz = 0.48;  camEl = 0.38; camDist = 1.12; camTarget = [0.02, 0.0, 0.11]; }
+    if (name === 'front') { camAz = 0.0;   camEl = 0.12; camDist = 1.18; camTarget = [0.02, 0.0, 0.12]; }
+    if (name === 'top')   { camAz = 0.0;   camEl = 1.38; camDist = 1.14; camTarget = [0.02, 0.0, 0.08]; }
+    if (name === 'elec')  { camAz = -0.78; camEl = 0.34; camDist = 0.44; camTarget = [-0.20, -0.02, 0.11]; }
+    if (name === 'gh')    { camAz = 0.42;  camEl = 0.40; camDist = 0.66; camTarget = [0.0, 0.0, 0.11]; }
+    if (name === 'res')   { camAz = 0.72;  camEl = 0.42; camDist = 0.56; camTarget = [0.27, 0.0, 0.08]; }
     needsDraw = true;
   };
 

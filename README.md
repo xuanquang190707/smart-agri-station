@@ -13,7 +13,13 @@ Kho lưu trữ hoàn chỉnh tài liệu thiết kế, BOM Excel, sơ đồ đ�
 - **Tóm tắt hoạt động & công dụng các module (v2):** [Tom_Tat_Hoat_Dong_Va_Module.md](Tom_Tat_Hoat_Dong_Va_Module.md)
 - **Bảng linh kiện & giá tiền (Excel `.xlsx` v2):** [BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx](BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx) · [bản CSV xem nhanh](BOM_Linh_Kien_Va_Gia_Tien.csv)
 - **Sơ đồ kết nối v2 (`ESP32-S3-CAM`, lọc dây, in A4):** [So_Do_Ket_Noi.html](So_Do_Ket_Noi.html)
-- **Trình xem 3D tương tác (bố cục tham khảo 3 khu vực):** [cad/interactive_3d_viewer.html](cad/interactive_3d_viewer.html) *(lưu ý: mô hình 3D hiện minh họa bố cục bản v1; có thể tái dựng lại theo ESP32-S3-CAM + OLED + bình đen khi cần)*
+- **Trình xem 3D tương tác v2 (26 linh kiện tách rời, hộp điều khiển gắn hông + cửa sổ camera):** [cad/interactive_3d_viewer.html](cad/interactive_3d_viewer.html) · [file `.glb` mở nhanh](cad/station_modular.glb) · [file `.blend` gốc](cad/station_modular.blend)
+
+### Hình ảnh mô hình 3D v2 (Hộp điều khiển gắn hông + `ESP32-S3-CAM`)
+
+| Phối cảnh lắp ráp (`hero_iso`) | Cận cảnh hộp hông, OLED & cửa sổ CAM (`top_overview`) | Phân tách 26 linh kiện (`exploded_view`) |
+| :---: | :---: | :---: |
+| ![Phối cảnh v2](cad/renders/hero_iso.png) | ![Cận cảnh hộp hông v2](cad/renders/top_overview.png) | ![Phân tách 26 linh kiện v2](cad/renders/exploded_view.png) |
 
 ---
 
@@ -90,7 +96,14 @@ smart-agri-station/
 │   └── prompts/
 │       ├── context-prompt.md                  # Prompt tổng hợp v2 dùng lại với AI
 │       └── poster-prompt.md                   # Prompt chỉnh sửa poster dự án
-└── cad/                                       # Mô hình 3D tương tác & ảnh render Cycles
+└── cad/                                       # Mô hình 3D v2 (26 linh kiện tách rời, 0 dây rối)
+    ├── interactive_3d_viewer.html             # Trình xem WebGL offline (xoay, tách, kéo, ẩn vách)
+    ├── station_modular.blend                  # File Blender 4.5 gốc (đóng gói sẵn texture OLED)
+    ├── station_modular.glb                    # Mô hình GLB có animation phân tách (Frame 1–60)
+    ├── station_modular_exploded.glb           # Mô hình GLB trạng thái phân tách tĩnh
+    ├── build_modular_3d.py                    # Script Python dựng tự động 26 linh kiện v2
+    ├── viewer_template.html                   # Giao diện WebGL offline mẫu
+    └── renders/                               # 4 ảnh Cycles 1280×960 (hero, front, close-up, exploded)
 ```
 
 ---
