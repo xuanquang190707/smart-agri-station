@@ -16,13 +16,13 @@ Phiên bản **v2** đã **loại bỏ Arduino Uno, tấm sưởi đáy và ch�
 | Cảm biến | 6 | **Đầu dò nhiệt độ nước chống nước `DS18B20`** | 1 | 25.000 – 45.000₫ | `GPIO 14` + trở `4.7kΩ`; bù nhiệt TDS & cảnh báo `>26°C` |
 | Chấp hành | 7 | **Relay 4 kênh 5V hỗ trợ kích `3.3V` (jumper `HIGH`)** | 1 | 40.000 – 60.000₫ | `GPIO 38, 39, 40, 48` |
 | Chấp hành | 8 | **Đèn LED thanh 12V DC trắng `5000K–6500K`** (20–30 cm) | 1 | 50.000 – 120.000₫ | Rõ màu cây trên camera, mát hơn LED tím |
-| Chấp hành | 9 | **Bơm chìm mini 12V + ống nước màu đen chắn sáng** | 1 | 85.000 – 170.000₫ | Bơm ly tâm không van 1 chiều để tự xả rút |
+| Chấp hành | 9 | **Bơm chìm mini 12V + ống đen & giàn tưới mưa nhẹ** | 1 | 85.000 – 170.000₫ | Béc mưa thấp dưới camera/LED, không mờ hình |
 | Chấp hành | 10 | **Động cơ Servo SG90 / MG90S** | 1 | 25.000 – 55.000₫ | `GPIO 21`, nguồn `5V` từ LM2596 |
 | Chấp hành | 11 | **Quạt hút xả nhiệt/ẩm mini 12V** (5×5 cm) | 1 | 15.000 – 30.000₫ | Relay 3 (`GPIO 40`) |
 | Chấp hành | 12 | **Quạt đối lưu nhẹ mini 12V** (4×4 hoặc 5×5 cm) | 1 | 15.000 – 30.000₫ | Relay 2 (`GPIO 39`) — thay tấm sưởi |
 | Nguồn | 13 | **Adapter 12V–3A + Mạch hạ áp LM2596** | 1 | 70.000 – 100.000₫ | Chỉnh VOM đúng `5.0V` trước khi nối mạch |
 | Cơ khí | 14 | Vỏ nhà kính mica trong + Khung/giá gỗ | 1 | 200.000 – 350.000₫ | ~300×240×245 mm, cửa mái bản lề |
-| Thủy canh | 15 | Khay ươm thủy canh 2 lớp phẳng (tối màu) | 1 | 35.000 – 70.000₫ | Chống rêu tảo dưới ánh đèn LED |
+| Thủy canh | 15 | Khay ươm thủy canh 2 lớp thoát ráo 100% (tối màu) | 1 | 35.000 – 70.000₫ | Thoát cạn chống úng/thối mầm, tối màu chống rêu |
 | Thủy canh | 16 | Bình chứa dung dịch tối màu / bọc đen (1–2L) | 1 | 25.000 – 50.000₫ | Đặt bên phải, cách xa mạch điện |
 | Thủy canh | 17 | Rockwool + Đá Vermiculite *(hoặc mút xốp pH=7)* | 1 | 40.000 – 85.000₫ | Phủ Vermiculite chắn sáng mặt giá thể |
 | Bảo vệ | 18 | Diode chống dòng ngược **`1N4007`** | 4 | 4.000 – 8.000₫ | Song song ngược cực bơm & 2 quạt 12V |

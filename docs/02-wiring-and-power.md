@@ -4,7 +4,7 @@ Sơ đồ trực quan tương tác & in A4 ngang: [So_Do_Ket_Noi.html](../So_Do_
 
 ## Nguyên tắc nguồn 3 mức áp (`12V` · `5.0V` · `3.3V`)
 
-- **Adapter `12V–3A`:** Cấp nhánh tải `12V DC` qua tiếp điểm `NO` của Relay (bơm Ebb & Flow, quạt đối lưu, quạt hút, đèn LED thanh trắng `5000K–6500K`) và cấp vào `IN+` của LM2596.
+- **Adapter `12V–3A`:** Cấp nhánh tải `12V DC` qua tiếp điểm `NO` của Relay (bơm tưới mưa nhẹ, quạt đối lưu, quạt hút, đèn LED thanh trắng `5000K–6500K`) và cấp vào `IN+` của LM2596.
 - **Mạch hạ áp LM2596:** Đo VOM chỉnh đúng **`5.0V`** trước khi nối vào: `5V` ESP32-S3-CAM (kèm tụ `470µF`), `VCC` Relay 4 kênh, và `5V` Servo SG90 (kèm tụ `470µF`).
 - **Nguồn `3.3V` (lấy từ chân `3.3V` ESP32-S3):** Cấp cho **OLED SSD1306**, **DHT22**, **module TDS analog**, và **DS18B20** (mọi chân GPIO ESP32-S3 chỉ chịu mức `3.3V`).
 - **Nối chung toàn bộ `GND`.**
@@ -24,7 +24,7 @@ Sơ đồ trực quan tương tác & in A4 ngang: [So_Do_Ket_Noi.html](../So_Do_
 | Servo SG90 / MG90S (Tín hiệu) | `5.0V` | `GPIO 21` | PWM LEDC Timer 1 (không xung đột camera Timer 0) |
 | OLED 0.96" I2C (`SDA / SCL`) | `3.3V` | `GPIO 41 / 42` | Địa chỉ `0x3C` |
 | Nút nhấn chuyển G1/G2 | `GND` | `GPIO 47` | `INPUT_PULLUP` nội |
-| Relay 1 — Bơm Ebb & Flow 12V | `5V / 12V` | `GPIO 38` | Jumper **`HIGH`** (`3.3V`) + diode `1N4007` |
+| Relay 1 — Bơm tưới mưa nhẹ 12V | `5V / 12V` | `GPIO 38` | Jumper **`HIGH`** (`3.3V`) + diode `1N4007` + khay thoát ráo 100% |
 | Relay 2 — Quạt đối lưu nhẹ 12V | `5V / 12V` | `GPIO 39` | Thay tấm sưởi + diode `1N4007` |
 | Relay 3 — Quạt hút 12V (5×5 cm) | `5V / 12V` | `GPIO 40` | Diode `1N4007` |
 | Relay 4 — LED thanh trắng 12V | `5V / 12V` | `GPIO 48` | `5000K–6500K` |

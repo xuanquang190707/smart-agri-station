@@ -7,13 +7,13 @@
 6,1. Trạm ươm mầm 100% Thủy Canh (v2),Đầu dò nhiệt độ nước chống nước DS18B20,cái,1,25000,45000,25000,45000,Có,GPIO 14 + trở 4.7kΩ; bù nhiệt TDS & cảnh báo nước >26°C,[ ]
 7,1. Trạm ươm mầm 100% Thủy Canh (v2),"Module Relay 4 kênh 5V (hỗ trợ kích 3.3V, jumper HIGH)",cái,1,40000,60000,40000,60000,Có,Cắm jumper sang HIGH để tương thích chân 3.3V của ESP32-S3,[ ]
 8,1. Trạm ươm mầm 100% Thủy Canh (v2),"Đèn LED thanh 12V DC ánh sáng trắng (5000K–6500K, 20–30 cm)",cái,1,50000,120000,50000,120000,Có,"Chọn trắng toàn phần để ảnh camera rõ màu, không bị sọc",[ ]
-9,1. Trạm ươm mầm 100% Thủy Canh (v2),Bộ bơm chìm mini 12V + ống nước màu đen chắn sáng,bộ,1,85000,170000,85000,170000,Có,Ống đen ngăn rêu tảo; bơm Ebb & Flow không có van 1 chiều,[ ]
+9,1. Trạm ươm mầm 100% Thủy Canh (v2),Bộ bơm chìm mini 12V + ống đen & giàn tưới mưa nhẹ,bộ,1,85000,170000,85000,170000,Có,"Ống đen ngăn rêu; béc mưa thấp dưới camera/LED, không mờ hình",[ ]
 10,1. Trạm ươm mầm 100% Thủy Canh (v2),Động cơ Servo SG90 hoặc MG90S,cái,1,25000,55000,25000,55000,Có,GPIO 21 (PWM LEDC); lấy nguồn 5V từ LM2596,[ ]
 11,1. Trạm ươm mầm 100% Thủy Canh (v2),Quạt hút xả nhiệt/ẩm mini 12V (5×5 cm),cái,1,15000,30000,15000,30000,Có,Relay 3 (GPIO 40); xả nóng ẩm cùng Servo mở mái 70°,[ ]
 12,1. Trạm ươm mầm 100% Thủy Canh (v2),Quạt đối lưu nhẹ mini 12V (4×4 hoặc 5×5 cm),cái,1,15000,30000,15000,30000,Có,"Relay 2 (GPIO 39); thay tấm sưởi, chống nấm & tipburn",[ ]
 13,1. Trạm ươm mầm 100% Thủy Canh (v2),Adapter 12V–3A + Mạch hạ áp LM2596,bộ,1,70000,100000,70000,100000,Có,Đo VOM chỉnh LM2596 đúng 5.0V trước khi nối mạch,[ ]
 14,1. Trạm ươm mầm 100% Thủy Canh (v2),Vỏ nhà kính mica trong + Khung/giá gỗ,bộ,1,200000,350000,200000,350000,Có,Kích thước tham khảo 300×240×245 mm có cửa mái bản lề,[ ]
-15,"2. Khay, Bình chắn sáng & Giá thể",Khay ươm thủy canh 2 lớp phẳng (tối màu),bộ,1,35000,70000,35000,70000,Có,Khay rãnh đặt lồng trên khay hứng; nên dùng màu tối chống rêu,[ ]
+15,"2. Khay, Bình chắn sáng & Giá thể",Khay ươm thủy canh 2 lớp thoát ráo 100% (tối màu),bộ,1,35000,70000,35000,70000,Có,Khay rãnh trên khay hứng có lỗ xả cạn; không đọng vũng úng mầm,[ ]
 16,"2. Khay, Bình chắn sáng & Giá thể","Bình chứa dung dịch tối màu / bọc đen (1–2L, có nắp)",bộ,1,25000,50000,25000,50000,Có,Bọc kín chống ánh sáng mọc rêu; đặt bên phải cách xa mạch,[ ]
 17,"2. Khay, Bình chắn sáng & Giá thể",Bông khoáng Rockwool + Đá Vermiculite (hoặc mút xốp pH=7),bộ,1,40000,85000,40000,85000,Có,Phủ Vermiculite lên mặt để giữ ẩm và chắn sáng ngừa rêu,[ ]
 18,3. Linh kiện chống nhiễu & bảo vệ,Diode chống dòng ngược 1N4007,con,4,1000,2000,4000,8000,Khuyến nghị,Song song ngược cực sát bơm & 2 quạt 12V (vạch bạc về +12V),[ ]
@@ -26,6 +26,6 @@
 25,4. Thùng Thủy canh DWC (Giai đoạn 2A),Bút đo TDS cầm tay,cái,1,60000,150000,60000,150000,Có (GĐ 2A),Kiểm tra PPM nước thùng & hiệu chuẩn TDS ESP32-S3,[ ]
 26,4. Thùng Thủy canh DWC (Giai đoạn 2A),Giấy quỳ / dung dịch test pH + chai pH Down,bộ,1,45000,110000,45000,110000,Có (GĐ 2A),Giữ chuẩn pH 5.5–6.5 cho rau ăn lá,[ ]
 27,4. Thùng Thủy canh DWC (Giai đoạn 2A),"Hạt giống rau ăn lá (xà lách, cải xanh, cải ngọt, rau muống)",gói,3,10000,20000,30000,60000,Có (GĐ 2A),Chọn giống dễ nảy mầm cho lô đầu,[ ]
-,TỔNG GIAI ĐOẠN 1,TRẠM ƯƠM 100% THỦY CANH v2 (Mục 1–20),,,,,1016000,1803000,,,
+,TỔNG GIAI ĐOẠN 1,TRẠM ƯƠM 100% THỦY CANH v2.1 (Mục 1–20),,,,,1016000,1803000,,,
 ,TỔNG GIAI ĐOẠN 2A,THÙNG THỦY CANH DWC KHỞI ĐẦU (Mục 21–27),,,,,328000,726000,,,
-,TỔNG CỘNG TRỌN BỘ,GIAI ĐOẠN 1 + 2A (v2 - 1 mạch ESP32-S3-CAM),,,,,1344000,2529000,,,
+,TỔNG CỘNG TRỌN BỘ,GIAI ĐOẠN 1 + 2A (v2.1 - Tưới mưa + ESP32-S3-CAM),,,,,1344000,2529000,,,

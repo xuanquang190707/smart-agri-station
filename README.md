@@ -1,9 +1,9 @@
-# Hệ Thống Nông Nghiệp Thông Minh — 100% Thủy Canh Tự Động (v2)
+# Hệ Thống Nông Nghiệp Thông Minh — 100% Thủy Canh Tự Động (v2.1)
 
-Kho lưu trữ hoàn chỉnh tài liệu thiết kế, BOM Excel, sơ đồ đấu nối SVG, firmware **1 mạch `ESP32-S3-CAM`**, mô hình 3D tương tác và hướng dẫn Thủy canh DWC từ Bước 0 cho lộ trình **100% thủy canh từ gieo hạt đến thu hoạch**:
+Kho lưu trữ hoàn chỉnh tài liệu thiết kế, BOM Excel, sơ đồ đấu nối SVG, firmware **1 mạch `ESP32-S3-CAM` (có Cài đặt Web NVS + Telegram Bot 4G)**, mô hình 3D tương tác **tưới mưa nhẹ thoát ráo 100%** và hướng dẫn đưa cây lên **Tháp thủy canh / DWC**:
 
-- **Giai đoạn 1 — Trạm ươm mầm 100% thủy canh (v2):** Nhà kính mini mica + **1 mạch `ESP32-S3-WROOM-1 (N16R8) CAM`** + **OLED 0.96" (`3.3V`)** + **`DHT22` + `TDS` + `DS18B20` (nhiệt độ nước)** + **Bơm Ebb & Flow** + **Quạt đối lưu** *(đã bỏ Arduino Uno, tấm sưởi đáy và chế độ Bầu Đất)*.
-- **Giai đoạn 2A — Thùng Thủy canh DWC khởi đầu:** Chuyển cây con đạt 2–3 lá thật sang thùng 20–30L có sục khí (6–12 cây xà lách/cải).
+- **Giai đoạn 1 — Trạm ươm mầm 100% thủy canh (v2.1):** Nhà kính mini mica + **1 mạch `ESP32-S3-WROOM-1 (N16R8) CAM`** + **OLED 0.96" (`3.3V`)** + **`DHT22` + `TDS` + `DS18B20`** + **Giàn tưới mưa nhẹ thoát ráo 100%** + **Quạt đối lưu** + **Cài đặt trên điện thoại & Telegram Bot 4G**.
+- **Giai đoạn 2A — Tháp Thủy canh / Thùng DWC:** Ươm gối đầu **10–14 ngày** (2–3 lá thật, rễ thò `3–5 cm`) rồi chuyển lên tháp thủy canh hoặc thùng DWC 20–30L.
 - **Giai đoạn 2B / 2C (Mở rộng sau):** Thủy canh hồi lưu tự cân bằng pH/EC & Giàn Robot Khí canh (**Gantry Aeroponics + ExG**).
 
 ---
@@ -39,13 +39,13 @@ flowchart LR
     subgraph OUT["Hiển thị & Cơ cấu chấp hành"]
         OLED["OLED 0.96\" SSD1306\n(GPIO 41/42 - 3.3V)"]
         SERVO["Servo SG90\n(GPIO 21 - LEDC)"]
-        R1["R1 (GPIO 38)\nBơm Ebb & Flow 12V"]
+        R1["R1 (GPIO 38)\nBơm tưới mưa 12V"]
         R2["R2 (GPIO 39)\nQuạt đối lưu 12V"]
         R3["R3 (GPIO 40)\nQuạt hút 12V"]
         R4["R4 (GPIO 48)\nLED trắng 5000-6500K"]
     end
 
-    PHONE["Điện thoại\nhttp://uom-mam.local"]
+    PHONE["Điện thoại\nWeb (NVS) · Telegram 4G"]
 
     TDS --> S3
     DHT --> S3
@@ -60,15 +60,15 @@ flowchart LR
     S3 <--> PHONE
 ```
 
-### Thông số G1 / G2 (100% Thủy Canh v2)
+### Thông số G1 / G2 (100% Thủy Canh v2.1 — Chỉnh trực tiếp trên điện thoại)
 
-| Thông số | G1 — Ủ nảy mầm (Ngày 1–3) | G2 — Nuôi cây con (đến 2–3 lá thật) |
+| Thông số | G1 — Ủ nảy mầm (Ngày 1–3) | G2 — Nuôi cây con lên tháp (Ngày 4–14) |
 | --- | --- | --- |
 | Tấm sưởi đáy | **Đã bỏ** | **Đã bỏ** |
 | Đèn LED trắng `5000K–6500K` | Tắt | **NTP `06:00–20:00`** (`14h/ngày`) |
-| Quạt đối lưu nhẹ | Tắt | `15 phút bật / 15 phút nghỉ` *(giờ sáng)* |
-| Quạt hút & mở mái `70°` | Khi `>26.5°C`, ẩm `>90%`, hoặc nước `>26°C` | Khi `>26.5°C`, ẩm `>70%`, hoặc nước `>26°C` |
-| Bơm Ebb & Flow | Nước sạch (`90s` / `24h`) | Dinh dưỡng `200–400 ppm` (`90s` / `12h`) |
+| Quạt đối lưu nhẹ | Tắt | `15p bật / 15p nghỉ` **+ `5p` sau tưới mưa** |
+| Quạt hút & mở mái `70°` | Khi `>26.5°C`, ẩm `>90%`, hoặc nước `>26°C` | Khi `>26.5°C`, ẩm `>72%`, hoặc nước `>26°C` |
+| Giàn tưới mưa (thoát ráo 100%) | Nước sạch (`8s` / `12h`; đặt `0` nếu xịt tay) | Dinh dưỡng `200–400 ppm` (`15s` / `8h`) |
 
 ---
 
@@ -112,6 +112,6 @@ smart-agri-station/
 
 - [ ] **Bước 1:** Mua linh kiện theo [BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx](BOM_Linh_Kien_Va_Gia_Tien_v2.xlsx) *(nhớ chọn đúng `ESP32-S3-WROOM-1 N16R8 CAM`, `OLED 3.3V`, Relay hỗ trợ kích `HIGH 3.3V`, bình tối màu & ống đen)*.
 - [ ] **Bước 2:** Chỉnh LM2596 đúng `5.0V` bằng VOM, đấu nối theo [So_Do_Ket_Noi.html](So_Do_Ket_Noi.html) *(tách bình nước bên phải xa mạch bên trái)*.
-- [ ] **Bước 3:** Sao chép `secrets.example.h` → `secrets.h`, điền Wi-Fi `2.4 GHz`, rút `5V` ngoài rồi nạp `esp32_s3_hydroponic_station.ino` qua cổng USB-C.
-- [ ] **Bước 4:** Mở `http://uom-mam.local`, hiệu chuẩn `TDS_K_FACTOR` bằng bút đo TDS cầm tay.
-- [ ] **Bước 5:** Chạy lô ươm G1 → G2; khi cây đủ 2–3 lá thật, chuyển sang thùng DWC theo [docs/06-roadmap-stage2-hydroponics.md](docs/06-roadmap-stage2-hydroponics.md).
+- [ ] **Bước 3:** Sao chép `secrets.example.h` → `secrets.h`, điền Wi-Fi `2.4 GHz` *(và `TG_BOT_TOKEN` + `TG_CHAT_ID` nếu muốn dùng Telegram Bot 4G)*, rút `5V` ngoài rồi nạp `esp32_s3_hydroponic_station.ino` qua USB-C.
+- [ ] **Bước 4:** Mở `http://uom-mam.local`, hiệu chuẩn `tdsK` trực tiếp trong mục **`⚙ Cài đặt tham số`** (không cần nạp lại code) và thử `/photo` trên Telegram.
+- [ ] **Bước 5:** Nhúng ẩm giá thể 1 lần, phủ Vermiculite, chạy tưới mưa nhẹ G1 → G2 trong **10–14 ngày** rồi chuyển lên **Tháp thủy canh / DWC** theo [docs/06-roadmap-stage2-hydroponics.md](docs/06-roadmap-stage2-hydroponics.md).

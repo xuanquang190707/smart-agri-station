@@ -6,7 +6,9 @@ Tài liệu ngắn gọn giúp bạn nắm nhanh **trạm ươm mầm 100% thủ
 
 ## 1. Tổng quan mục đích
 
-**Trạm ươm mầm 100% thủy canh v2** điều khiển tự động nhiệt độ, độ ẩm, ánh sáng trắng, đối lưu gió, cửa mái mở và bơm tưới ngấm đáy (**Ebb & Flow**) từ lúc gieo hạt đến khi cây đạt **2–3 cặp lá thật** — sẵn sàng chuyển sang **thùng thủy canh DWC (20–30L)**.
+**Trạm ươm mầm 100% thủy canh v2.1** điều khiển tự động nhiệt độ, độ ẩm, ánh sáng trắng, đối lưu gió, cửa mái mở và **giàn tưới mưa nhẹ thoát ráo 100%** từ lúc gieo hạt đến ngày **10–14** (2–3 cặp lá thật, rễ thò `3–5 cm`) — sẵn sàng cắm gối đầu lên **Tháp thủy canh** hoặc **thùng DWC (20–30L)**.
+
+Hỗ trợ **2 kênh điều khiển điện thoại**: WebApp nội bộ (`http://uom-mam.local`, có bảng **Cài đặt lưu NVS**) và **Telegram Bot 4G/5G** (chụp ảnh `/photo`, điều khiển từ xa & cảnh báo nóng/lỗi cảm biến).
 
 Bố trí **3 khu vực tách biệt** đảm bảo an toàn điện – nước & chống rêu:
 - **Bên trái:** Bảng mạch `ESP32-S3-CAM`, OLED, Relay, LM2596, Adapter `12V` (khô ráo).
@@ -36,9 +38,9 @@ Cứ mỗi **2 giây**, ESP32-S3-CAM đọc cả 3 cảm biến, cập nhật OL
 | --- | --- | --- |
 | **Tấm sưởi** | **ĐÃ BỎ** *(tránh nóng nước & ngủ nghỉ nhiệt ở xà lách)* | **ĐÃ BỎ** |
 | **Đèn LED trắng `5000K–6500K`** | **TẮT** *(bật ngay khi ~50% hạt nhú mầm xanh)* | **BẬT đúng giờ NTP `06:00–20:00`** (`14h/ngày`) |
-| **Quạt đối lưu nhẹ** | **TẮT** | **Chạy `15p bật / 15p nghỉ`** trong giờ sáng *(chống nấm & tipburn)* |
-| **Quạt hút & Servo mở mái** | Giữ ẩm `80–90%`; xả khi `>26.5°C` hoặc `>90%` | Giữ thoáng; xả khi `>26.5°C`, ẩm `>70%` hoặc **nước `>26°C`** |
-| **Bơm Ebb & Flow** | **Nước sạch** (`90s` / `24h`, không cần sủi) | **Dinh dưỡng loãng `200–400 ppm`** (`90s` / `12h`) |
+| **Quạt đối lưu nhẹ** | **TẮT** | **Chạy `15p bật / 15p nghỉ`** giờ sáng **+ `5p` sau tưới mưa** |
+| **Quạt hút & Servo mở mái** | Giữ ẩm `80–90%`; xả khi `>26.5°C` hoặc `>90%` | Giữ thoáng; xả khi `>26.5°C`, ẩm `>72%` hoặc **nước `>26°C`** |
+| **Bơm tưới mưa (thoát ráo 100%)** | **Nước sạch** (`8s` / `12h`, chỉnh `0` nếu xịt tay) | **Dinh dưỡng loãng `200–400 ppm`** (`15s` / `8h`) |
 
 ---
 
@@ -53,7 +55,7 @@ Cứ mỗi **2 giây**, ESP32-S3-CAM đọc cả 3 cảm biến, cập nhật OL
 | **Module TDS analog** | `GPIO 1` *(ADC1)* | Đo nồng độ dinh dưỡng (**ppm**) trong bình chứa. |
 | **DS18B20 chống nước** | `GPIO 14` | Đo nhiệt độ nước bình chứa để bù nhiệt TDS chuẩn và cảnh báo **`>26°C`** tránh thối rễ. |
 | **Relay 4 kênh (jumper `HIGH`)** | `GPIO 38, 39, 40, 48` | Đóng/cắt an toàn 4 thiết bị tải `12V` từ tín hiệu `3.3V`. |
-| **Bơm chìm 12V + ống đen** | `GPIO 38` *(R1)* | Tưới ngấm đáy Ebb & Flow rồi rút ngược về bình; ống đen ngừa rêu tảo. |
+| **Bơm chìm 12V + giàn tưới mưa đen** | `GPIO 38` *(R1)* | Tưới mưa nhẹ từ trên (béc thấp dưới camera/LED), nước thừa thoát ráo 100% về bình đen chống úng & rêu. |
 | **Quạt đối lưu nhẹ 12V** | `GPIO 39` *(R2)* | Thổi nhẹ tán lá ở G2 giúp thân cây mập, chống nấm cổ rễ & cháy chóp lá (*tipburn*). |
 | **Quạt hút mini 12V** | `GPIO 40` *(R3)* | Xả nóng/ẩm ra ngoài khi mở mái. |
 | **Đèn LED thanh trắng `5000K–6500K`** | `GPIO 48` *(R4)* | Ánh sáng quang hợp chuẩn cho rau ăn lá, mát & không ám tím ảnh camera. |

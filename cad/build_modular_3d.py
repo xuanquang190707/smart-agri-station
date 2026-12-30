@@ -744,7 +744,7 @@ def build_modular():
         "04_ESP32_S3_CAM_Va_Ong_Kinh", "04. ESP32-S3-WROOM-1 N16R8 CAM", "elec",
         "OV2640 (4-13,15-18) · TDS G1 · DHT22 G2 · DS18B20 G14 · Servo G21 · R1-R4 G38/39/40/48 · OLED G41/42 · Nút G47",
         "5.0V (LM2596) · Wi-Fi 2.4 GHz + NTP",
-        "Mạch điều khiển duy nhất (thay Uno + ESP32-CAM). Gắn trong khoang trên hộp hông, ống kính OV2640 nghiêng 26° hướng qua cửa sổ tròn quét trọn 12 cây con.",
+        "Mạch điều khiển duy nhất (ESP32-S3-CAM): hỗ trợ Cài đặt trực tiếp trên Web điện thoại (NVS) và Telegram Bot xem ảnh/cảnh báo qua 4G. Ống kính OV2640 nghiêng 26° quét trọn 12 cây con.",
         (-0.14, -0.03, 0.14), col_elec, esp_objs,
     )
 
@@ -980,24 +980,25 @@ def build_modular():
         (0.08, 0.13, 0.14), col_gh, fan_objs,
     )
 
-    # 17. Ebb & Flow Catch Tray resting DIRECTLY on timber base Z = 0.016 (NO HEAT MAT)
+    # 17. Free-Drain Catch Tray resting DIRECTLY on timber base Z = 0.016 (NO standing water, NO heat mat)
     catch_objs = add_hollow_tray((0.262, 0.196, 0.036), 0.0035, 0.0035, 0.016, (0.0, 0.0), col_gh, mat_dark_green)
     catch_objs.extend([
-        add_box((0.253, 0.187, 0.011), (0.0, 0.0, 0.025), col_gh, mat_water),
-        add_cyl(0.0065, 0.016, (0.132, -0.032, 0.038), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
-        add_cyl(0.0065, 0.016, (0.132,  0.018, 0.038), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
+        # Thin 2 mm draining film only (free-draining tray prevents root hypoxia & damping-off)
+        add_box((0.253, 0.187, 0.002), (0.0, 0.0, 0.0205), col_gh, mat_water),
+        # Single lower brass gravity drain bulkhead on right bottom edge
+        add_cyl(0.0065, 0.018, (0.133, 0.018, 0.022), col_gh, mat_brass, rot=(0, math.pi / 2, 0)),
     ])
     register(
-        "17_Khay_Hung_Ebb_Flow", "17. Khay hứng đáy Ebb & Flow (không sưởi)", "gh",
-        "2 đầu nối đồng cấp/xả nước", "26.2×19.6×3.6 cm",
-        "Đặt trực tiếp trên đáy gỗ nhà kính (đã bỏ tấm sưởi đáy). Chứa nước tạm thời khi bơm đẩy lên ngập 1/3 giá thể trong 90s rồi rút ngược về bình.",
+        "17_Khay_Hung_Thoat_Nuoc", "17. Khay hứng thoát ráo 100% (không ngập)", "gh",
+        "1 đầu nối xả trọng lực đáy khay", "26.2×19.6×3.6 cm",
+        "Đặt trực tiếp trên đáy gỗ (không tấm sưởi, không đọng nước). Hứng toàn bộ nước tưới mưa thừa chảy qua giá thể rồi xả ráo về bình chứa để chống úng/thối mầm.",
         (0.0, 0.0, 0.045), col_gh, catch_objs,
     )
 
     register(
-        "18_Khay_Uom_Tren", "18. Khay ươm thủy canh có rãnh", "gh",
-        "Đặt lồng trên khay hứng", "24.6×18.0×2.0 cm",
-        "Khay phẳng có rãnh thoát nước giúp giá thể Rockwool hút ẩm từ đáy và thoát nước nhanh, giữ rễ thoáng khí.",
+        "18_Khay_Uom_Tren", "18. Khay ươm thủy canh có rãnh thoát", "gh",
+        "Đặt lồng trên khay hứng thoát nước", "24.6×18.0×2.0 cm",
+        "Khay phẳng nhiều rãnh thoáng khí giúp nước tưới mưa chảy xuyên qua giá thể xuống đáy ngay lập tức, giữ rễ giàu oxy trước khi lên tháp thủy canh.",
         (0.0, 0.0, 0.095), col_gh,
         add_hollow_tray((0.246, 0.180, 0.020), 0.003, 0.0035, 0.042, (0.0, 0.0), col_gh, mat_white_tray),
     )
@@ -1016,8 +1017,8 @@ def build_modular():
             plant_objs.extend(add_lettuce_seedling((cx, cy, 0.076), random.uniform(0.88, 1.18), col_gh, mat_leaf, mat_stem))
     register(
         "19_Gia_The_Rockwool_Cay_Con", "19. Rockwool + Vermiculite + 12 cây con", "gh",
-        "Nước sạch G1 · Dinh dưỡng 200–400 ppm G2", "Ngâm Rockwool pH 5.5–6.0",
-        "12 viên bông khoáng rắc đá Vermiculite (chắn sáng bề mặt chống rêu) và cây xà lách non. Đủ 2–3 lá thật chuyển sang thùng DWC.",
+        "Ươm 10–14 ngày rồi cắm Tháp thủy canh / DWC", "Ngâm pH 5.5–6.0 lúc gieo",
+        "Nhúng ẩm 1 lần khi gieo, phủ Vermiculite chắn sáng rồi tưới mưa nhẹ hàng ngày. Khi rễ thò 3–5 cm & có 2–3 lá thật thì chuyển lên Tháp thủy canh hoặc thùng DWC.",
         (0.0, 0.0, 0.145), col_gh, plant_objs,
     )
 
@@ -1074,9 +1075,9 @@ def build_modular():
     )
 
     register(
-        "22_Bom_Chim_12V", "22. Bơm chìm mini 12V", "res",
-        "Relay 1 → GPIO 38 (kèm diode 1N4007)", "12V DC · Timer 90s / 12h",
-        "Bơm nước dinh dưỡng từ bình chắn sáng lên đáy khay ươm theo lịch Ebb & Flow (tự ngắt an toàn khi ở chế độ Thủ công).",
+        "22_Bom_Chim_12V", "22. Bơm chìm mini 12V (tưới mưa nhẹ)", "res",
+        "Relay 1 → GPIO 38 (kèm diode 1N4007)", "12V DC · G1 8s/12h · G2 15s/8h",
+        "Bơm nước lên giàn tưới mưa nhẹ từ trên xuống mặt giá thể (chỉnh số giây & chu kỳ trực tiếp trên Web điện thoại). Tắt xong tự chạy quạt đối lưu làm ráo lá ở G2.",
         (0.11, -0.04, 0.17), col_res, [
             add_box((0.044, 0.034, 0.038), pump_pos, col_res, mat_black, bevel=0.0025),
             add_cyl(0.0055, 0.014, (pump_pos[0], pump_pos[1], pump_pos[2] + 0.025), col_res, mat_black),
@@ -1107,32 +1108,45 @@ def build_modular():
         ],
     )
 
+    # 25. Top Micro-Rain Bar (Z = 0.145, below LED 0.182, CAM 0.168 & DHT22 0.160) + Black Free-Drain Tube
+    rain_z = 0.145
+    rain_objs = [
+        # Supply black tube rising vertically from pump grommet and entering right wall cleanly at Z = 0.145
+        add_tube_mesh([
+            (pump_pos[0], pump_pos[1], 0.048),
+            (pump_pos[0], pump_pos[1], 0.150),
+            (pump_pos[0], pump_pos[1], 0.176),
+            (0.218, -0.015, 0.178),
+            (0.180, -0.006, 0.160),
+            (0.148, 0.0, rain_z),
+            (0.105, 0.0, rain_z),
+        ], 0.0040, col_res, mat_tube_black),
+        # Horizontal perforated black micro-rain bar spanning all 12 seedlings
+        add_cyl(0.0046, 0.216, (0.0, 0.0, rain_z), col_res, mat_tube_black, rot=(0.0, math.pi / 2, 0.0), segs=18),
+        # End cap & right wall support grommet bracket
+        add_cyl(0.0056, 0.008, (-0.108, 0.0, rain_z), col_res, mat_black, rot=(0.0, math.pi / 2, 0.0), segs=16),
+        add_cyl(0.0068, 0.010, (0.144, 0.0, rain_z), col_res, mat_black, rot=(0.0, math.pi / 2, 0.0), segs=18),
+        # Gravity free-drain black tube returning excess water from lower catch tray bulkhead (Z=0.022) to tank
+        add_tube_mesh([
+            (tk_x - 0.002, 0.018, 0.088),
+            (tk_x - 0.002, 0.018, 0.148),
+            (tk_x - 0.002, 0.018, 0.176),
+            (0.226, 0.018, 0.182),
+            (0.184, 0.018, 0.120),
+            (0.176, 0.018, 0.056),
+            (0.158, 0.018, 0.025),
+            (0.133, 0.018, 0.022),
+        ], 0.0040, col_res, mat_tube_black),
+    ]
+    # 4 small downward brass/black micro-rain nozzles aimed over the 4 columns of seedlings
+    for nx in (-0.084, -0.028, 0.028, 0.084):
+        rain_objs.append(add_cyl(0.0036, 0.008, (nx, 0.0, rain_z - 0.005), col_res, mat_brass, segs=14))
+        rain_objs.append(add_cyl(0.0022, 0.004, (nx, 0.0, rain_z - 0.010), col_res, mat_black, segs=12))
     register(
-        "25_Ong_Nuoc_Den_Ebb_Flow", "25. 2 ống nước đen chắn sáng Ebb & Flow", "res",
-        "1 ống cấp + 1 ống xả rút ngược", "Ống đen Ø8 mm chống rêu",
-        "Nâng cấp v2: thay ống silicone trong bằng ống đen mờ để chặn ánh sáng lọt vào dòng nước dinh dưỡng, ngăn rêu phát triển bên trong ống.",
-        (0.06, -0.02, 0.12), col_res, [
-            add_tube_mesh([
-                (pump_pos[0], pump_pos[1], 0.048),
-                (pump_pos[0], pump_pos[1], 0.148),
-                (pump_pos[0], pump_pos[1], 0.176),
-                (0.220, -0.032, 0.184),
-                (0.182, -0.032, 0.140),
-                (0.172, -0.032, 0.070),
-                (0.158, -0.032, 0.040),
-                (0.132, -0.032, 0.038),
-            ], 0.0040, col_res, mat_tube_black),
-            add_tube_mesh([
-                (tk_x - 0.002, 0.018, 0.088),
-                (tk_x - 0.002, 0.018, 0.148),
-                (tk_x - 0.002, 0.018, 0.176),
-                (0.226, 0.018, 0.184),
-                (0.186, 0.018, 0.140),
-                (0.174, 0.018, 0.070),
-                (0.158, 0.018, 0.040),
-                (0.132, 0.018, 0.038),
-            ], 0.0040, col_res, mat_tube_black),
-        ],
+        "25_Gian_Tuoi_Mua_Va_Ong_Xa", "25. Giàn tưới mưa nhẹ & ống xả ráo (đen)", "res",
+        "1 ống cấp tưới mưa + 4 béc thấp + 1 ống xả", "Ống đen Ø8 mm chắn sáng",
+        "Thiết kế v2.1: giàn tưới mưa ngang ở cao độ Z=14.5 cm (dưới đèn LED & ống kính camera để không mờ hình), phun mưa mịn xuống mặt đá Vermiculite rồi nước thừa thoát ráo 100% về bình.",
+        (0.06, -0.02, 0.12), col_res, rain_objs,
     )
 
     bottle_objs = []

@@ -9,8 +9,8 @@ Tài liệu này tích hợp đầy đủ quy trình từ **chuyển đổi Tr�
 ```mermaid
 flowchart LR
     S1["Giai đoạn 1\nTrạm ươm mầm thủy canh\n(Rockwool/Mút xốp + Ebb & Flow + TDS)"]
-    T["Đủ 2–3 lá thật\n& rễ trắng xuyên đáy\n(7–21 ngày)"]
-    S2A["Giai đoạn 2A (Khởi đầu)\nThủy canh tĩnh sục khí (DWC)\n1 thùng 20–30L (6–12 cây)"]
+    T["Đủ 2–3 lá thật\n& rễ trắng thò 3–5 cm\n(10–14 ngày)"]
+    S2A["Giai đoạn 2A (Khởi đầu)\nTháp thủy canh đứng hoặc DWC\n(6–20+ cây ăn lá)"]
     S2B["Giai đoạn 2B (Nâng cấp)\nThủy canh hồi lưu (Ống PVC/Tháp)\nTự cân bằng pH / EC"]
     S2C["Giai đoạn 2C (Nâng cao)\nGiàn Robot Khí canh\n(Gantry Aeroponics + ExG)"]
 
@@ -110,6 +110,12 @@ Thứ tự pha 5 bước:
 - **Ánh sáng & oxy:** Đặt nơi có nắng trực tiếp **4–6 tiếng/ngày** (hoặc dùng đèn LED nông nghiệp) và **bật máy sủi oxy liên tục 24/7**.
 - **Kiểm tra định kỳ:** Mỗi **5–7 ngày** đo lại TDS, pH và châm bổ sung; **thay mới toàn bộ nước mỗi 10–14 ngày** hoặc sau mỗi vụ.
 - **Thu hoạch & vệ sinh:** Thu hoạch sau **25–40 ngày** kể từ lúc gieo. Cọ rửa sạch thùng, rọ, đá sủi và phơi khô trước khi trồng lứa mới.
+
+### Bước 5B: Mẹo chuyển cây con sang **Tháp thủy canh** (lứa gối đầu 10–14 ngày)
+
+- **Chờ đúng thời điểm:** Không cắm cây vừa mới nhú rễ (ngày 4–5) lên tháp đang chạy `600–900 ppm` vì dễ cháy đầu rễ non và dòng nước chưa tạt tới rễ. Giữ trong lồng ươm **10–14 ngày** (tới khi **2–3 lá thật** & rễ trắng đâm xuyên đáy xốp **`3–5 cm`**) rồi cắm gối đầu ngay khi thu hoạch lứa cũ trên tháp.
+- **Tưới lồng ươm chuẩn v2.1:** Nhúng ẩm đều giá thể 1 lần lúc gieo + phủ mỏng Vermiculite chắn sáng → tưới mưa nhẹ hàng ngày (`G1: 8s/12h` hoặc đặt `0` để xịt tay; `G2: 15s/8h` + quạt ráo lá `5 phút`) trên **khay thoát ráo 100%** (tuyệt đối không để đọng vũng úng đáy).
+- **Thuận lợi trên tháp:** Rễ thò `3–5 cm` chạm ngay dòng nước chảy qua lõi tháp, thân đã được quạt đối lưu tôi cứng (*hardening-off*) nên gần như không sốc nắng gió.
 
 ---
 
