@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mô Hình 3D Tương Tác — Trạm Ươm Mầm Thủy Canh</title>
+<style>
+  :root {
+    --bg: #0f1512;
+    --panel: rgba(20, 29, 25, 0.94);
+    --card: #1a2620;
+    --border: #2c3f35;
+    --text: #eef6f1;
+    --muted: #93a89d;
+    --accent: #34d399;
+    --accent-dark: #059669;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 13px; }
+  #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+  /* Top toolbar */
+  header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    z-index: 20;
+  }
+  .brand { font-weight: 700; font-size: 14px; color: var(--accent); margin-right: 6px; white-space: nowrap; }
+  .sep { width: 1px; height: 22px; background: var(--border); }
+  .btn-group { display: inline-flex; gap: 4px; align-items: center; }
+  button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); background: #23332b; }
+  button.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.warn.active { background: #b45309; border-color: var(--warn); color: #fff; }
+  .slider-wrap { display: inline-flex; align-items: center; gap: 6px; }
+  .slider-wrap label { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  #explodeSlider { width: 120px; }
+  #explodeVal { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+
+  /* Main layout */
+  .main { position: relative; flex: 1; display: flex; min-height: 0; }
+  aside {
+    width: 268px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; z-index: 15;
+  }
+  .aside-head { padding: 8px 10px; border-bottom: 1px solid var(--border); display: flex; gap: 4px; flex-wrap: wrap; }
+  .aside-head button { padding: 4px 7px; font-size: 11px; flex: 1; }
+  #partList { flex: 1; overflow-y: auto; padding: 6px; }
+  .zone-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--accent); padding: 8px 6px 4px; margin-top: 2px;
+  }
+  .part-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 6px; border-radius: 6px; cursor: pointer; margin-bottom: 2px;
+    border: 1px solid transparent; transition: background 0.12s;
+  }
+  .part-row:hover { background: #1f2e27; }
+  .part-row.selected { background: rgba(52, 211, 153, 0.16); border-color: var(--accent); }
+  .part-row.hidden-part { opacity: 0.45; }
+  .part-name { flex: 1; font-size: 12px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .part-moved { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+  .eye-btn {
+    padding: 2px 5px; font-size: 11px; border-radius: 4px; background: transparent;
+    border: 1px solid transparent; color: var(--muted);
+  }
+  .eye-btn:hover { border-color: var(--border); color: var(--text); }
+
+  /* Viewport */
+  .viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; background: radial-gradient(circle at 50% 42%, #24332d 0%, #111815 72%); }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas.moving-mode { cursor: move; }
+  canvas:active { cursor: grabbing; }
+
+  /* Floating inspector card */
+  #inspector {
+    position: absolute; top: 12px; right: 12px; width: 274px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    display: none; z-index: 16; backdrop-filter: blur(8px);
+  }
+  #inspector.show { display: block; }
+  .ins-head { display: flex; justify-content: space-between; align-items: start; gap: 6px; margin-bottom: 6px; }
+  .ins-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .ins-badge {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px;
+    border-radius: 99px; background: rgba(52, 211, 153, 0.18); color: var(--accent); margin-bottom: 6px;
+  }
+  .ins-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .ins-meta b { color: var(--text); }
+  .ins-desc { font-size: 12px; color: #d5e2db; line-height: 1.4; margin: 6px 0 10px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .xyz-row { display: grid; grid-template-columns: 20px 1fr 48px; gap: 6px; align-items: center; margin-bottom: 5px; }
+  .xyz-label { font-weight: 700; font-size: 12px; text-align: center; border-radius: 4px; padding: 1px 0; }
+  .axis-x { color: #f87171; }
+  .axis-y { color: #4ade80; }
+  .axis-z { color: #60a5fa; }
+  .xyz-val { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted); text-align: right; }
+  .ins-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .ins-actions button { flex: 1; font-size: 11px; padding: 5px 6px; }
+
+  /* Floating bottom hint */
+  .hint {
+    position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: var(--muted);
+    background: rgba(15, 21, 18, 0.78); padding: 5px 9px; border-radius: 6px;
+    border: 1px solid var(--border); pointer-events: none;
+  }
+  .view-bar {
+    position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 12;
+  }
+  .view-bar button { font-size: 11px; padding: 4px 8px; background: rgba(20, 29, 25, 0.86); }
+  .zoom-bar {
+    position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 12;
+  }
+  .zoom-bar button { width: 32px; height: 32px; padding: 0; font-size: 16px; }
+
+  @media (max-width: 820px) {
+    aside { display: none; }
+    #inspector { width: 230px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="brand">🌱 3D Trạm Ươm Mầm Thủy Canh</span>
+    <div class="sep"></div>
+    <div class="btn-group">
+      <button id="modeOrbit" class="active" title="Kéo chuột để xoay góc nhìn">🔄 Xoay góc nhìn</button>
+      <button id="modeMove" class="warn" title="Chọn & kéo trực tiếp linh kiện để di chuyển">✋ Kéo di chuyển linh kiện</button>
+    </div>
+    <div class="sep"></div>
+    <div class="slider-wrap">
+      <label for="explodeSlider">Phân tách:</label>
+      <input id="explodeSlider" type="range" min="0" max="100" value="0">
+      <span id="explodeVal">0%</span>
+    </div>
+    <div class="btn-group">
+      <button onclick="setExplode(0)">0%</button>
+      <button onclick="setExplode(50)">50%</button>
+      <button onclick="setExplode(100)">100%</button>
+      <button id="btnAnim" onclick="toggleAnimate()">▶ Tự tách</button>
+    </div>
+    <div class="sep"></div>
+    <button onclick="toggleAcrylic()" id="btnAcrylic">👁 Ẩn vách mica</button>
+    <button onclick="resetAll()">↺ Đặt lại tất cả</button>
+  </header>
+
+  <div class="main">
+    <aside>
+      <div class="aside-head">
+        <button onclick="showAllParts()">Hiện tất cả</button>
+        <button onclick="isolateSelected()">Chỉ xem chọn</button>
+      </div>
+      <div id="partList"></div>
+    </aside>
+
+    <div class="viewport">
+      <canvas id="glCanvas"></canvas>
+
+      <div class="view-bar">
+        <button onclick="setCameraPreset('hero')">Phối cảnh</button>
+        <button onclick="setCameraPreset('front')">Mặt trước</button>
+        <button onclick="setCameraPreset('top')">Từ trên</button>
+        <button onclick="setCameraPreset('elec')">Mạch điện</button>
+        <button onclick="setCameraPreset('gh')">Nhà kính</button>
+        <button onclick="setCameraPreset('res')">Bình nước</button>
+      </div>
+
+      <div id="inspector">
+        <div class="ins-head">
+          <div class="ins-title" id="insTitle">—</div>
+          <button style="padding:2px 6px;font-size:11px;" onclick="selectPart(null)">✕</button>
+        </div>
+        <div class="ins-badge" id="insZone"></div>
+        <div class="ins-meta" id="insPins"></div>
+        <div class="ins-meta" id="insVolt"></div>
+        <div class="ins-desc" id="insDesc"></div>
+
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:700;">Di chuyển thủ công (cm)</div>
+        <div class="xyz-row">
+          <span class="xyz-label axis-x">X</span>
+          <input id="slX" type="range" min="-35" max="35" step="0.5" value="0">
+          <span class="xyz-val" id="valX">0.0 cm</span>
+        </div>
+        <div class="xyz-row">
+          <span class="xyz-label axis-y">Y</span>
+          <input id="slY" type="range" min="-35" max="35" step="0.5" value="0">
+          <span class="xyz-val" id="valY">0.0 cm</span>
+        </div>
+        <div class="xyz-row">
+          <span class="xyz-label axis-z">Z</span>
+          <input id="slZ" type="range" min="-20" max="45" step="0.5" value="0">
+          <span class="xyz-val" id="valZ">0.0 cm</span>
+        </div>
+        <div class="ins-actions">
+          <button onclick="resetSelectedOffset()">Về gốc</button>
+          <button onclick="toggleSelectedVisibility()" id="insHideBtn">Ẩn</button>
+          <button onclick="isolateSelected()">Chỉ xem</button>
+        </div>
+      </div>
+
+      <div class="zoom-bar">
+        <button onclick="zoomBy(0.84)" title="Phóng to">+</button>
+        <button onclick="zoomBy(1.18)" title="Thu nhỏ">−</button>
+      </div>
+
+      <div class="hint" id="hintBar">
+        Chuột trái: Xoay · Chuột phải / Shift+kéo: Di chuyển góc nhìn · Cuộn chuột: Phóng to / Thu nhỏ · Nhấp linh kiện để xem & kéo
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCENE_DATA = /*__SCENE_DATA__*/;
+
+(function() {
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true });
+  if (!gl) {
+    alert('Trình duyệt không hỗ trợ WebGL.');
+    return;
+  }
+
+  // Decode base64 Float32Array
+  function b64ToF32(b64) {
+    if (!b64) return new Float32Array(0);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Float32Array(bytes.buffer);
+  }
+
+  // Shaders
+  const vsSrc = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec4 aCol;
+    uniform mat4 uMVP;
+    uniform vec3 uOffset;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying vec3 vWorld;
+    void main() {
+      vec3 wp = aPos + uOffset;
+      vWorld = wp;
+      vNorm = normalize(aNorm);
+      vCol = aCol;
+      gl_Position = uMVP * vec4(wp, 1.0);
+    }
+  `;
+  const fsSrc = `
+    precision mediump float;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying vec3 vWorld;
+    uniform float uHighlight;
+    uniform float uDim;
+    void main() {
+      vec3 N = normalize(vNorm);
+      vec3 keyDir = normalize(vec3(-0.55, -0.70, 0.85));
+      vec3 fillDir = normalize(vec3(0.75, -0.40, 0.50));
+      vec3 rimDir = normalize(vec3(0.10, 0.85, 0.65));
+      float dKey = max(dot(N, keyDir), 0.0);
+      float dFill = max(dot(N, fillDir), 0.0);
+      float dRim = max(dot(N, rimDir), 0.0);
+      float hemi = 0.42 + 0.18 * N.z;
+      vec3 light = vec3(hemi) + dKey * vec3(0.72, 0.70, 0.66) + dFill * vec3(0.28, 0.31, 0.35) + dRim * vec3(0.18, 0.22, 0.20);
+      vec3 rgb = vCol.rgb * light;
+      if (uHighlight > 0.01) {
+        rgb = mix(rgb, vec3(0.20, 0.90, 0.60), 0.28 * uHighlight);
+      }
+      rgb *= uDim;
+      gl_FragColor = vec4(rgb, vCol.a);
+    }
+  `;
+
+  // Textured shader for LCD screen
+  const vsTexSrc = `
+    attribute vec3 aPos;
+    attribute vec2 aUv;
+    uniform mat4 uMVP;
+    uniform vec3 uOffset;
+    varying vec2 vUv;
+    void main() {
+      vUv = aUv;
+      gl_Position = uMVP * vec4(aPos + uOffset, 1.0);
+    }
+  `;
+  const fsTexSrc = `
+    precision mediump float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform float uHighlight;
+    void main() {
+      vec4 c = texture2D(uTex, vUv);
+      vec3 rgb = mix(c.rgb, vec3(0.25, 0.95, 0.68), 0.15 * uHighlight);
+      gl_FragColor = vec4(rgb, 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+  function makeProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    return p;
+  }
+
+  const prog = makeProgram(vsSrc, fsSrc);
+  const loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'),
+    aNorm: gl.getAttribLocation(prog, 'aNorm'),
+    aCol: gl.getAttribLocation(prog, 'aCol'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'),
+    uOffset: gl.getUniformLocation(prog, 'uOffset'),
+    uHighlight: gl.getUniformLocation(prog, 'uHighlight'),
+    uDim: gl.getUniformLocation(prog, 'uDim'),
+  };
+
+  const progTex = makeProgram(vsTexSrc, fsTexSrc);
+  const locTex = {
+    aPos: gl.getAttribLocation(progTex, 'aPos'),
+    aUv: gl.getAttribLocation(progTex, 'aUv'),
+    uMVP: gl.getUniformLocation(progTex, 'uMVP'),
+    uOffset: gl.getUniformLocation(progTex, 'uOffset'),
+    uTex: gl.getUniformLocation(progTex, 'uTex'),
+    uHighlight: gl.getUniformLocation(progTex, 'uHighlight'),
+  };
+
+  // Optional LCD texture
+  let lcdTex = null;
+  if (SCENE_DATA.lcd_tex_b64) {
+    lcdTex = gl.createTexture();
+    const img = new Image();
+    img.onload = function() {
+      gl.bindTexture(gl.TEXTURE_2D, lcdTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      needsDraw = true;
+    };
+    img.src = 'data:image/png;base64,' + SCENE_DATA.lcd_tex_b64;
+  }
+
+  // Build GPU buffers for each part
+  const parts = SCENE_DATA.parts.map(p => {
+    const opData = b64ToF32(p.opaque_b64);
+    const trData = b64ToF32(p.trans_b64);
+    const opBuf = opData.length ? gl.createBuffer() : null;
+    if (opBuf) { gl.bindBuffer(gl.ARRAY_BUFFER, opBuf); gl.bufferData(gl.ARRAY_BUFFER, opData, gl.STATIC_DRAW); }
+    const trBuf = trData.length ? gl.createBuffer() : null;
+    if (trBuf) { gl.bindBuffer(gl.ARRAY_BUFFER, trBuf); gl.bufferData(gl.ARRAY_BUFFER, trData, gl.STATIC_DRAW); }
+
+    let texBuf = null;
+    let texCount = 0;
+    if (p.lcd_quad_b64) {
+      const qd = b64ToF32(p.lcd_quad_b64);
+      texCount = qd.length / 5;
+      texBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, texBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, qd, gl.STATIC_DRAW);
+    }
+
+    return {
+      ...p,
+      opData, trData,
+      opBuf, opCount: opData.length / 10,
+      trBuf, trCount: trData.length / 10,
+      texBuf, texCount,
+      visible: true,
+      userOffset: [0, 0, 0],
+    };
+  });
+
+  // Floor reference grid at Z = -0.024
+  const gridVerts = [];
+  const gz = -0.0245;
+  for (let i = -8; i <= 8; i++) {
+    const c = i * 0.10;
+    const isAxis = (i === 0);
+    const col = isAxis ? [0.22, 0.45, 0.36, 0.7] : [0.22, 0.30, 0.27, 0.45];
+    gridVerts.push(c, -0.8, gz, 0, 0, 1, ...col,  c, 0.8, gz, 0, 0, 1, ...col);
+    gridVerts.push(-0.8, c, gz, 0, 0, 1, ...col,  0.8, c, gz, 0, 0, 1, ...col);
+  }
+  const gridArr = new Float32Array(gridVerts);
+  const gridBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, gridArr, gl.STATIC_DRAW);
+  const gridCount = gridArr.length / 10;
+
+  // Math helpers (Z-up)
+  function vSub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function vAdd(a, b) { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+  function vScale(a, s) { return [a[0]*s, a[1]*s, a[2]*s]; }
+  function vDot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+  function vCross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function vNorm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        out[c*4 + r] =
+          a[0*4 + r]*b[c*4 + 0] +
+          a[1*4 + r]*b[c*4 + 1] +
+          a[2*4 + r]*b[c*4 + 2] +
+          a[3*4 + r]*b[c*4 + 3];
+      }
+    }
+    return out;
+  }
+  function perspective(fovY, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovY * 0.5);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0,
+    ]);
+  }
+  function lookAt(eye, target, up) {
+    const z = vNorm(vSub(eye, target));
+    const x = vNorm(vCross(up, z));
+    const y = vCross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -vDot(x, eye), -vDot(y, eye), -vDot(z, eye), 1,
+    ]);
+  }
+
+  // Camera state
+  let camAz = 0.52;      // radians from -Y toward +X
+  let camEl = 0.42;      // elevation radians
+  let camDist = 1.18;
+  let camTarget = [0.01, 0.0, 0.11];
+  let explodeT = 0.0;
+  let selectedId = null;
+  let interactMode = 'orbit'; // 'orbit' | 'move'
+  let autoAnim = false;
+  let animDir = 1;
+  let lastFrameMs = performance.now();
+  let needsDraw = true;
+
+  function getCamBasis() {
+    const cx = Math.cos(camEl);
+    const eye = [
+      camTarget[0] + camDist * cx * Math.sin(camAz),
+      camTarget[1] - camDist * cx * Math.cos(camAz),
+      camTarget[2] + camDist * Math.sin(camEl),
+    ];
+    const fwd = vNorm(vSub(camTarget, eye));
+    const right = vNorm(vCross(fwd, [0, 0, 1]));
+    const up = vCross(right, fwd);
+    return { eye, fwd, right, up };
+  }
+
+  function partOffset(p) {
+    return [
+      p.explode[0] * explodeT + p.userOffset[0],
+      p.explode[1] * explodeT + p.userOffset[1],
+      p.explode[2] * explodeT + p.userOffset[2],
+    ];
+  }
+
+  // Ray-triangle picking (Möller–Trumbore)
+  function rayFromMouse(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const aspect = rect.width / rect.height;
+    const fovY = 40 * Math.PI / 180;
+    const tanH = Math.tan(fovY * 0.5);
+    const { eye, fwd, right, up } = getCamBasis();
+    const dir = vNorm(vAdd(fwd, vAdd(vScale(right, nx * tanH * aspect), vScale(up, ny * tanH))));
+    return { eye, dir };
+  }
+
+  function rayTri(orig, dir, a, b, c) {
+    const EPS = 1e-6;
+    const e1 = vSub(b, a);
+    const e2 = vSub(c, a);
+    const h = vCross(dir, e2);
+    const det = vDot(e1, h);
+    if (det > -EPS && det < EPS) return -1;
+    const inv = 1.0 / det;
+    const s = vSub(orig, a);
+    const u = inv * vDot(s, h);
+    if (u < 0.0 || u > 1.0) return -1;
+    const q = vCross(s, e1);
+    const v = inv * vDot(dir, q);
+    if (v < 0.0 || u + v > 1.0) return -1;
+    const t = inv * vDot(e2, q);
+    return t > 0.005 ? t : -1;
+  }
+
+  function pickPart(clientX, clientY) {
+    const { eye, dir } = rayFromMouse(clientX, clientY);
+    let bestOp = null, bestOpT = Infinity;
+    let bestTr = null, bestTrT = Infinity;
+
+    for (const p of parts) {
+      if (!p.visible) continue;
+      const off = partOffset(p);
+      const localEye = vSub(eye, off);
+      const bmin = p.bbox_min, bmax = p.bbox_max;
+      // Quick slab AABB test
+      let tmin = -Infinity, tmax = Infinity;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(dir[i]) < 1e-6) {
+          if (localEye[i] < bmin[i] || localEye[i] > bmax[i]) { tmin = 1; tmax = -1; break; }
+        } else {
+          let t1 = (bmin[i] - localEye[i]) / dir[i];
+          let t2 = (bmax[i] - localEye[i]) / dir[i];
+          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+          tmin = Math.max(tmin, t1);
+          tmax = Math.min(tmax, t2);
+        }
+      }
+      if (tmax < Math.max(tmin, 0)) continue;
+
+      for (let i = 0; i < p.opData.length; i += 30) {
+        const a = [p.opData[i], p.opData[i+1], p.opData[i+2]];
+        const b = [p.opData[i+10], p.opData[i+11], p.opData[i+12]];
+        const c = [p.opData[i+20], p.opData[i+21], p.opData[i+22]];
+        const t = rayTri(localEye, dir, a, b, c);
+        if (t > 0 && t < bestOpT) { bestOpT = t; bestOp = p; }
+      }
+      for (let i = 0; i < p.trData.length; i += 30) {
+        const a = [p.trData[i], p.trData[i+1], p.trData[i+2]];
+        const b = [p.trData[i+10], p.trData[i+11], p.trData[i+12]];
+        const c = [p.trData[i+20], p.trData[i+21], p.trData[i+22]];
+        const t = rayTri(localEye, dir, a, b, c);
+        if (t > 0 && t < bestTrT) { bestTrT = t; bestTr = p; }
+      }
+    }
+    // Prefer solid internal components unless a translucent part is clearly closer without hitting solid behind
+    if (bestOp) return bestOp;
+    return bestTr;
+  }
+
+  // UI Rendering
+  const partListEl = document.getElementById('partList');
+  const zoneOrder = [
+    { key: 'elec', title: '⚡ Khu 1 — Mạch điều khiển (Trái)' },
+    { key: 'gh',   title: '🌱 Khu 2 — Nhà kính & Cây con (Giữa)' },
+    { key: 'res',  title: '💧 Khu 3 — Dinh dưỡng & Bơm (Phải)' },
+  ];
+
+  function buildPartList() {
+    partListEl.innerHTML = '';
+    for (const z of zoneOrder) {
+      const zParts = parts.filter(p => p.zone === z.key);
+      if (!zParts.length) continue;
+      const head = document.createElement('div');
+      head.className = 'zone-title';
+      head.textContent = z.title;
+      partListEl.appendChild(head);
+      for (const p of zParts) {
+        const row = document.createElement('div');
+        row.className = 'part-row' + (p.id === selectedId ? ' selected' : '') + (!p.visible ? ' hidden-part' : '');
+        row.onclick = () => selectPart(p.id);
+        const name = document.createElement('span');
+        name.className = 'part-name';
+        name.textContent = p.label;
+        row.appendChild(name);
+        const moved = (Math.abs(p.userOffset[0]) + Math.abs(p.userOffset[1]) + Math.abs(p.userOffset[2])) > 0.001;
+        if (moved) {
+          const dot = document.createElement('span');
+          dot.className = 'part-moved';
+          dot.title = 'Đã di chuyển khỏi vị trí gốc';
+          row.appendChild(dot);
+        }
+        const eye = document.createElement('button');
+        eye.className = 'eye-btn';
+        eye.textContent = p.visible ? '👁' : '🚫';
+        eye.title = p.visible ? 'Ẩn linh kiện' : 'Hiện linh kiện';
+        eye.onclick = (ev) => { ev.stopPropagation(); p.visible = !p.visible; syncUI(); needsDraw = true; };
+        row.appendChild(eye);
+        partListEl.appendChild(row);
+      }
+    }
+  }
+
+  function syncInspector() {
+    const ins = document.getElementById('inspector');
+    const p = parts.find(x => x.id === selectedId);
+    if (!p) { ins.classList.remove('show'); return; }
+    ins.classList.add('show');
+    document.getElementById('insTitle').textContent = p.label;
+    const zInfo = zoneOrder.find(z => z.key === p.zone);
+    document.getElementById('insZone').textContent = zInfo ? zInfo.title : p.zone;
+    document.getElementById('insPins').innerHTML = '<b>Kết nối / Chân:</b> ' + p.pins;
+    document.getElementById('insVolt').innerHTML = '<b>Điện áp / Thông số:</b> ' + p.voltage;
+    document.getElementById('insDesc').textContent = p.desc;
+
+    const ox = p.userOffset[0] * 100, oy = p.userOffset[1] * 100, oz = p.userOffset[2] * 100;
+    document.getElementById('slX').value = ox; document.getElementById('valX').textContent = ox.toFixed(1) + ' cm';
+    document.getElementById('slY').value = oy; document.getElementById('valY').textContent = oy.toFixed(1) + ' cm';
+    document.getElementById('slZ').value = oz; document.getElementById('valZ').textContent = oz.toFixed(1) + ' cm';
+    document.getElementById('insHideBtn').textContent = p.visible ? 'Ẩn' : 'Hiện';
+  }
+
+  function syncUI() {
+    buildPartList();
+    syncInspector();
+    const mica = parts.find(p => p.id.includes('Vach_Mica'));
+    document.getElementById('btnAcrylic').textContent = (mica && !mica.visible) ? '👁 Hiện vách mica' : '👁 Ẩn vách mica';
+    document.getElementById('explodeSlider').value = Math.round(explodeT * 100);
+    document.getElementById('explodeVal').textContent = Math.round(explodeT * 100) + '%';
+  }
+
+  window.selectPart = function(id) {
+    selectedId = id;
+    syncUI();
+    needsDraw = true;
+  };
+  window.setExplode = function(pct) {
+    explodeT = Math.max(0, Math.min(1, pct / 100));
+    autoAnim = false;
+    document.getElementById('btnAnim').textContent = '▶ Tự tách';
+    syncUI();
+    needsDraw = true;
+  };
+  window.toggleAnimate = function() {
+    autoAnim = !autoAnim;
+    document.getElementById('btnAnim').textContent = autoAnim ? '⏸ Dừng' : '▶ Tự tách';
+    if (autoAnim && explodeT >= 0.99) animDir = -1;
+    if (autoAnim && explodeT <= 0.01) animDir = 1;
+    lastFrameMs = performance.now();
+  };
+  window.toggleAcrylic = function() {
+    const mica = parts.find(p => p.id.includes('Vach_Mica'));
+    if (mica) { mica.visible = !mica.visible; syncUI(); needsDraw = true; }
+  };
+  window.showAllParts = function() {
+    parts.forEach(p => p.visible = true);
+    syncUI();
+    needsDraw = true;
+  };
+  window.isolateSelected = function() {
+    if (!selectedId) return;
+    parts.forEach(p => p.visible = (p.id === selectedId));
+    syncUI();
+    needsDraw = true;
+  };
+  window.toggleSelectedVisibility = function() {
+    const p = parts.find(x => x.id === selectedId);
+    if (p) { p.visible = !p.visible; syncUI(); needsDraw = true; }
+  };
+  window.resetSelectedOffset = function() {
+    const p = parts.find(x => x.id === selectedId);
+    if (p) { p.userOffset = [0, 0, 0]; syncUI(); needsDraw = true; }
+  };
+  window.resetAll = function() {
+    explodeT = 0;
+    autoAnim = false;
+    document.getElementById('btnAnim').textContent = '▶ Tự tách';
+    parts.forEach(p => { p.visible = true; p.userOffset = [0, 0, 0]; });
+    setCameraPreset('hero');
+    syncUI();
+    needsDraw = true;
+  };
+  window.zoomBy = function(factor) {
+    camDist = Math.max(0.28, Math.min(3.5, camDist * factor));
+    needsDraw = true;
+  };
+  window.setCameraPreset = function(name) {
+    if (name === 'hero')  { camAz = 0.52;  camEl = 0.42; camDist = 1.18; camTarget = [0.01, 0.0, 0.12]; }
+    if (name === 'front') { camAz = 0.0;   camEl = 0.12; camDist = 1.24; camTarget = [0.01, 0.0, 0.13]; }
+    if (name === 'top')   { camAz = 0.0;   camEl = 1.38; camDist = 1.18; camTarget = [0.01, 0.0, 0.08]; }
+    if (name === 'elec')  { camAz = -0.35; camEl = 0.62; camDist = 0.52; camTarget = [-0.27, 0.0, 0.03]; }
+    if (name === 'gh')    { camAz = 0.42;  camEl = 0.40; camDist = 0.68; camTarget = [0.0, 0.0, 0.12]; }
+    if (name === 'res')   { camAz = 0.72;  camEl = 0.42; camDist = 0.58; camTarget = [0.27, 0.0, 0.08]; }
+    needsDraw = true;
+  };
+
+  // Mode buttons
+  function setMode(m) {
+    interactMode = m;
+    document.getElementById('modeOrbit').classList.toggle('active', m === 'orbit');
+    document.getElementById('modeMove').classList.toggle('active', m === 'move');
+    canvas.classList.toggle('moving-mode', m === 'move');
+    document.getElementById('hintBar').textContent = (m === 'move')
+      ? 'CHẾ ĐỘ DI CHUYỂN: Bấm & kéo bất kỳ linh kiện nào để tách/kéo tự do · Chuột phải: Xoay · Cuộn chuột: Phóng to / Thu nhỏ'
+      : 'Chuột trái: Xoay · Chuột phải / Shift+kéo: Di chuyển góc nhìn · Cuộn chuột: Phóng to / Thu nhỏ · Nhấp linh kiện để xem';
+  }
+  document.getElementById('modeOrbit').onclick = () => setMode('orbit');
+  document.getElementById('modeMove').onclick = () => setMode('move');
+
+  // Sliders
+  document.getElementById('explodeSlider').oninput = function() {
+    explodeT = parseFloat(this.value) / 100;
+    autoAnim = false;
+    document.getElementById('btnAnim').textContent = '▶ Tự tách';
+    document.getElementById('explodeVal').textContent = Math.round(explodeT * 100) + '%';
+    needsDraw = true;
+  };
+  ['X', 'Y', 'Z'].forEach((axis, idx) => {
+    document.getElementById('sl' + axis).oninput = function() {
+      const p = parts.find(x => x.id === selectedId);
+      if (!p) return;
+      p.userOffset[idx] = parseFloat(this.value) / 100;
+      document.getElementById('val' + axis).textContent = parseFloat(this.value).toFixed(1) + ' cm';
+      buildPartList();
+      needsDraw = true;
+    };
+  });
+
+  // Pointer interaction
+  let dragging = false, dragAction = 'orbit', dragStartX = 0, dragStartY = 0, movedDist = 0;
+  let dragPart = null;
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    movedDist = 0;
+    canvas.setPointerCapture(e.pointerId);
+
+    if (e.button === 2) {
+      dragAction = (interactMode === 'move') ? 'orbit' : 'pan';
+    } else if (e.shiftKey) {
+      dragAction = 'pan';
+    } else if (interactMode === 'move') {
+      const hit = pickPart(e.clientX, e.clientY);
+      if (hit) {
+        dragPart = hit;
+        selectedId = hit.id;
+        dragAction = 'movePart';
+        syncUI();
+        needsDraw = true;
+      } else {
+        dragAction = 'orbit';
+      }
+    } else {
+      dragAction = 'orbit';
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    movedDist += Math.hypot(dx, dy);
+
+    const { right, up } = getCamBasis();
+    if (dragAction === 'orbit') {
+      camAz -= dx * 0.0075;
+      camEl = Math.max(-0.1, Math.min(1.52, camEl + dy * 0.0075));
+      needsDraw = true;
+    } else if (dragAction === 'pan') {
+      const panScale = camDist * 0.0014;
+      camTarget = vAdd(camTarget, vAdd(vScale(right, -dx * panScale), vScale(up, dy * panScale)));
+      needsDraw = true;
+    } else if (dragAction === 'movePart' && dragPart) {
+      const moveScale = camDist * 0.0012;
+      const delta = vAdd(vScale(right, dx * moveScale), vScale(up, -dy * moveScale));
+      dragPart.userOffset[0] += delta[0];
+      dragPart.userOffset[1] += delta[1];
+      dragPart.userOffset[2] += delta[2];
+      syncInspector();
+      needsDraw = true;
+    }
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    if (movedDist < 5 && e.button === 0) {
+      const hit = pickPart(e.clientX, e.clientY);
+      selectPart(hit ? hit.id : null);
+    }
+    dragPart = null;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.11 : 0.90;
+    zoomBy(factor);
+  }, { passive: false });
+
+  // Resize & Render Loop
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr);
+    const h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      needsDraw = true;
+    }
+  }
+
+  function bindPartAttrs(buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(loc.aPos);
+    gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 40, 0);
+    gl.enableVertexAttribArray(loc.aNorm);
+    gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 40, 12);
+    gl.enableVertexAttribArray(loc.aCol);
+    gl.vertexAttribPointer(loc.aCol, 4, gl.FLOAT, false, 40, 24);
+  }
+
+  function render(nowMs) {
+    resize();
+    if (autoAnim) {
+      const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+      explodeT += animDir * dt * 0.42;
+      if (explodeT >= 1.0) { explodeT = 1.0; animDir = -1; }
+      if (explodeT <= 0.0) { explodeT = 0.0; animDir = 1; }
+      document.getElementById('explodeSlider').value = Math.round(explodeT * 100);
+      document.getElementById('explodeVal').textContent = Math.round(explodeT * 100) + '%';
+      needsDraw = true;
+    }
+    lastFrameMs = nowMs;
+
+    if (needsDraw) {
+      needsDraw = false;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      const { eye } = getCamBasis();
+      const proj = perspective(40 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.01, 20.0);
+      const view = lookAt(eye, camTarget, [0, 0, 1]);
+      const mvp = mat4Mul(proj, view);
+
+      // Draw subtle floor grid
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+      gl.uniform3f(loc.uOffset, 0, 0, 0);
+      gl.uniform1f(loc.uHighlight, 0.0);
+      gl.uniform1f(loc.uDim, 1.0);
+      bindPartAttrs(gridBuf);
+      gl.drawArrays(gl.LINES, 0, gridCount);
+
+      // Pass 1: Opaque geometry
+      gl.depthMask(true);
+      for (const p of parts) {
+        if (!p.visible || !p.opBuf) continue;
+        const off = partOffset(p);
+        const isSel = (p.id === selectedId);
+        gl.uniform3f(loc.uOffset, off[0], off[1], off[2]);
+        gl.uniform1f(loc.uHighlight, isSel ? 1.0 : 0.0);
+        gl.uniform1f(loc.uDim, (selectedId && !isSel) ? 0.88 : 1.0);
+        bindPartAttrs(p.opBuf);
+        gl.drawArrays(gl.TRIANGLES, 0, p.opCount);
+      }
+
+      // Pass 1b: Textured LCD screen
+      if (lcdTex) {
+        gl.useProgram(progTex);
+        gl.uniformMatrix4fv(locTex.uMVP, false, mvp);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, lcdTex);
+        gl.uniform1i(locTex.uTex, 0);
+        for (const p of parts) {
+          if (!p.visible || !p.texBuf) continue;
+          const off = partOffset(p);
+          gl.uniform3f(locTex.uOffset, off[0], off[1], off[2]);
+          gl.uniform1f(locTex.uHighlight, (p.id === selectedId) ? 1.0 : 0.0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, p.texBuf);
+          gl.enableVertexAttribArray(locTex.aPos);
+          gl.vertexAttribPointer(locTex.aPos, 3, gl.FLOAT, false, 20, 0);
+          gl.enableVertexAttribArray(locTex.aUv);
+          gl.vertexAttribPointer(locTex.aUv, 2, gl.FLOAT, false, 20, 12);
+          gl.drawArrays(gl.TRIANGLES, 0, p.texCount);
+        }
+      }
+
+      // Pass 2: Transparent geometry sorted back-to-front
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+      gl.depthMask(false);
+      const transParts = parts.filter(p => p.visible && p.trBuf).map(p => {
+        const off = partOffset(p);
+        const c = [p.center[0]+off[0], p.center[1]+off[1], p.center[2]+off[2]];
+        const d2 = (c[0]-eye[0])**2 + (c[1]-eye[1])**2 + (c[2]-eye[2])**2;
+        return { p, off, d2 };
+      }).sort((a, b) => b.d2 - a.d2);
+
+      for (const item of transParts) {
+        const p = item.p;
+        const isSel = (p.id === selectedId);
+        gl.uniform3f(loc.uOffset, item.off[0], item.off[1], item.off[2]);
+        gl.uniform1f(loc.uHighlight, isSel ? 1.0 : 0.0);
+        gl.uniform1f(loc.uDim, 1.0);
+        bindPartAttrs(p.trBuf);
+        gl.drawArrays(gl.TRIANGLES, 0, p.trCount);
+      }
+      gl.depthMask(true);
+    }
+    requestAnimationFrame(render);
+  }
+
+  syncUI();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
